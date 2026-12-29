@@ -7,10 +7,26 @@ const destinations = [
   { label: "Projects", href: "/projects", empty: "No projects yet." },
 ];
 
+const mobileNavTargets = [
+  { label: "Inbox", href: "/inbox", heading: "Inbox" },
+  { label: "Capture", href: "/notes/new", heading: "New note" },
+  { label: "Today", href: "/today", heading: "Today" },
+  { label: "Projects", href: "/projects", heading: "Projects" },
+];
+
+const desktopNavTargets = [
+  { label: "Inbox", href: "/inbox", heading: "Inbox" },
+  { label: "Today", href: "/today", heading: "Today" },
+  { label: "Projects", href: "/projects", heading: "Projects" },
+  { label: "Search", href: "/search", heading: "Search notes" },
+];
+
 test("navigates from Home by keyboard at the configured width", async ({ page }) => {
   await signInAsOwner(page);
   await page.reload();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const isMobile = (page.viewportSize()?.width ?? 1440) < 768;
+  const targets = isMobile ? mobileNavTargets : desktopNavTargets;
   const noHorizontalScroll = () => page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
@@ -20,18 +36,18 @@ test("navigates from Home by keyboard at the configured width", async ({ page })
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 
-  for (const { label, href } of destinations) {
+  for (const { label, href, heading } of targets) {
     const home = nav.getByRole("link", { name: "Home", exact: true });
     await home.focus();
-    for (const destination of destinations) {
+    for (const target of targets) {
       await page.keyboard.press("Tab");
-      if (destination.label === label) break;
+      if (target.label === label) break;
     }
     const link = nav.getByRole("link", { name: label, exact: true });
     await expect(link).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(href + "$"));
-    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expect(link).toHaveAttribute("aria-current", "page");
     expect(await noHorizontalScroll()).toBe(true);
     await home.focus();

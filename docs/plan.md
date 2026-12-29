@@ -27,7 +27,7 @@ Each checkbox is a candidate GitHub issue. Release each milestone after its chec
 - [x] Build Today and manual checklists with due dates. Create a note on one device and complete a linked task on another (HN-04).
 - [ ] Export notes and tasks as JSON and readable Markdown. Restore a test export before storing irreplaceable notes.
 
-- [ ] Customize dashboard widgets and accent color, reload and verify preferences persist.
+- [x] Customize dashboard widgets and accent color, reload and verify preferences persist.
 - [ ] Edit a note with headings and checkboxes using Markdown shortcuts. Verify the block order and checked state survive sync and export.
 
 ### v0.2 • Workshop capture

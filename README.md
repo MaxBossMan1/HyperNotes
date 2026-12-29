@@ -23,6 +23,7 @@ Use the Node.js 24 LTS version pinned in `.nvmrc`. If you use nvm, run
 | `npm run test:e2e` | Test local Auth and production navigation at 390 and 1440 px |
 | `npm run test:e2e:notes` | Test capture, block editing, legacy paragraph notes and stale-save recovery at both widths |
 | `npm run test:e2e:tasks` | Test standalone and note-linked tasks, Today across midnight and cross-context completion |
+| `npm run test:e2e:dashboard` | Test Today-first Home, keyboard widget reordering, accent/visibility persistence, and hidden-widget capture |
 
 ## Private workspace setup
 
@@ -78,8 +79,8 @@ a rolled-back transaction. No hosted Supabase credentials are needed.
 
 With a separate disposable Supabase CLI workdir (so an existing daily local
 stack stays untouched), set `E2E_SUPABASE_WORKDIR` to that directory before
-running `npm run test:e2e`, `npm run test:e2e:notes`, or
-`npm run test:e2e:tasks`. With separate loopback Auth, REST, and PostgreSQL services, set
+running `npm run test:e2e`, `npm run test:e2e:notes`, `npm run test:e2e:tasks`,
+or `npm run test:e2e:dashboard`. With separate loopback Auth, REST, and PostgreSQL services, set
 `E2E_SUPABASE_URL`, `E2E_SUPABASE_ANON_KEY`, `E2E_SUPABASE_SERVICE_ROLE_KEY`,
 and `E2E_DATABASE_URL` for the runner. This mode uses `psql` from your PATH to
 register the owner. Use these variables only for a disposable local stack.
@@ -97,6 +98,6 @@ to the absolute path of an installed Chromium binary.
 ### Reviewing UI changes
 
 The suites write desktop and mobile PNGs under `test-results/workspace/`,
-`test-results/notes/`, and `test-results/tasks/`. Each run replaces its own suite's renders.
+`test-results/notes/`, `test-results/tasks/`, and `test-results/dashboard/`. Each run replaces its own suite's renders.
 GitHub Actions retains these screenshots for seven days in the
 `desktop-and-mobile-previews` artifact. See the [review workflow](docs/review.md).

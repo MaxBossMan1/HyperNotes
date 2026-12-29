@@ -36,7 +36,7 @@ test("captures, retrieves, archives, restores and recovers a stale edit", async 
     await signInAsOwner(page);
     await signInAsOwner(other);
 
-    await page.getByRole("link", { name: "New note", exact: true }).click();
+    await page.getByRole("link", { name: "Capture", exact: true }).click();
     await expect(page.getByRole("heading", { name: "New note" })).toBeVisible();
     await capture(page, "01-new-note");
     await page.getByLabel("Title", { exact: true }).fill("Shopping list");

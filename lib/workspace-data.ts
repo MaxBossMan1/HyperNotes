@@ -1,5 +1,12 @@
 import { cache } from "react";
 import type { Note, NoteSummary, Project } from "./notes";
+import {
+  resolveAccentColor,
+  resolveHiddenWidgets,
+  resolveWidgetOrder,
+  type AccentColor,
+  type DashboardWidgetId,
+} from "./preferences";
 import { requireWorkspaceAuth } from "./supabase/server";
 import { defaultTimeZone, localDateInTimeZone, resolveTimeZone, validTimeZone, type Task } from "./tasks";
 
@@ -7,15 +14,26 @@ const pageSize = 100;
 export const summaryColumns = "id,title,project_id,search_text,archived_at,updated_at";
 export const taskColumns = "id,title,project_id,source_note_id,due_on,completed_at,archived_at,created_at,updated_at,revision";
 
-export const getWorkspacePreferences = cache(async () => {
+export type WorkspacePreferences = {
+  timeZone: string;
+  hasSavedTimeZone: boolean;
+  accent: AccentColor;
+  widgetOrder: DashboardWidgetId[];
+  hiddenWidgets: DashboardWidgetId[];
+};
+
+export const getWorkspacePreferences = cache(async (): Promise<WorkspacePreferences> => {
   const { client } = await requireWorkspaceAuth();
   const { data, error } = await client.from("workspace_preferences")
-    .select("time_zone")
+    .select("time_zone,accent_color,widget_order,hidden_widgets")
     .maybeSingle();
   if (error) throw new Error("Could not load workspace preferences.");
   return {
     timeZone: resolveTimeZone(data?.time_zone, defaultTimeZone),
     hasSavedTimeZone: Boolean(data && validTimeZone(data.time_zone)),
+    accent: resolveAccentColor(data?.accent_color),
+    widgetOrder: resolveWidgetOrder(data?.widget_order),
+    hiddenWidgets: resolveHiddenWidgets(data?.hidden_widgets),
   };
 });
 

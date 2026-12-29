@@ -52,6 +52,10 @@ select lives_ok($$insert into tasks (id, title, project_id, source_note_id) valu
   'Owner creates a task linked to their project and note');
 select lives_ok($$insert into workspace_preferences (time_zone) values ('America/New_York')$$,
   'Owner saves a workspace time zone preference');
+select results_eq(
+  $$select accent_color, widget_order, hidden_widgets from public.workspace_preferences$$,
+  $$values ('teal'::text, array['today', 'recent_notes', 'projects']::text[], '{}'::text[])$$,
+  'Dashboard preferences default to teal Today-first order with all widgets visible');
 
 select results_eq(format('select distinct owner_id from public.%I', table_name),
   'select auth.uid()', 'Rows in ' || table_name || ' default to the owner')
@@ -61,6 +65,40 @@ select isnt_empty(format('update public.%I set title = title || %L returning id'
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 select isnt_empty($$update public.workspace_preferences set time_zone = 'America/Toronto' returning owner_id$$,
   'Owner updates workspace_preferences');
+select lives_ok(
+  $$update public.workspace_preferences
+    set accent_color = 'amber',
+        widget_order = array['projects', 'today', 'recent_notes'],
+        hidden_widgets = array['recent_notes']$$,
+  'Owner updates dashboard accent, widget order and hidden widgets');
+select results_eq(
+  $$select time_zone, accent_color, widget_order, hidden_widgets from public.workspace_preferences$$,
+  $$values (
+    'America/Toronto'::text,
+    'amber'::text,
+    array['projects', 'today', 'recent_notes']::text[],
+    array['recent_notes']::text[]
+  )$$,
+  'Updating dashboard preferences preserves the saved IANA time zone');
+select lives_ok(
+  $$update public.workspace_preferences
+    set hidden_widgets = array['today', 'recent_notes', 'projects']$$,
+  'Owner can hide every dashboard widget');
+select throws_ok(
+  $$update public.workspace_preferences set accent_color = 'magenta'$$,
+  '23514', null, 'Rejects unsupported accent colors');
+select throws_ok(
+  $$update public.workspace_preferences set widget_order = array['today', 'today', 'projects']$$,
+  '23514', null, 'Rejects duplicate or incomplete widget_order permutations');
+select throws_ok(
+  $$update public.workspace_preferences set widget_order = array['today', 'recent_notes', 'weather']$$,
+  '23514', null, 'Rejects unknown widget IDs in widget_order');
+select throws_ok(
+  $$update public.workspace_preferences set hidden_widgets = array['today', 'today']$$,
+  '23514', null, 'Rejects duplicate widget IDs in hidden_widgets');
+select throws_ok(
+  $$update public.workspace_preferences set hidden_widgets = array['unknown']$$,
+  '23514', null, 'Rejects unknown widget IDs in hidden_widgets');
 select throws_ok(
   format('update public.%I set owner_id = %L', table_name, '10000000-0000-4000-8000-000000000002'),
   '42501', null, 'Owner cannot transfer rows in ' || table_name)
@@ -125,6 +163,13 @@ select is_empty(format('update public.%I set title = %L returning id', table_nam
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 select is_empty($$update public.workspace_preferences set time_zone = 'UTC' returning owner_id$$,
   'Second user cannot update owner workspace_preferences');
+select is_empty(
+  $$update public.workspace_preferences
+    set accent_color = 'violet',
+        widget_order = array['recent_notes', 'projects', 'today'],
+        hidden_widgets = '{}'
+    returning owner_id$$,
+  'Second user cannot update owner dashboard widget or accent preferences');
 select is_empty(format('delete from public.%I returning owner_id', table_name),
   'Second user cannot delete owner ' || table_name)
 from (values ('tasks'), ('notes'), ('projects'), ('workspace_preferences')) as tables(table_name);
@@ -147,6 +192,10 @@ select throws_ok($$insert into tasks (title) values ('Other')$$,
   '42501', null, 'Second user cannot create tasks');
 select throws_ok($$insert into workspace_preferences (time_zone) values ('UTC')$$,
   '42501', null, 'Second user cannot create workspace_preferences');
+select throws_ok(
+  $$insert into workspace_preferences (accent_color, widget_order, hidden_widgets)
+    values ('cyan', array['projects', 'today', 'recent_notes'], array['projects'])$$,
+  '42501', null, 'Second user cannot create dashboard widget preferences');
 select throws_ok($$update hypernotes_private.workspace_owner set user_id = auth.uid()$$,
   '42501', null, 'Second user cannot replace owner');
 select throws_ok($$delete from hypernotes_private.workspace_owner$$,
@@ -166,6 +215,9 @@ select is_empty(format('update public.%I set title = %L returning id', table_nam
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 select is_empty($$update public.workspace_preferences set time_zone = 'Europe/Paris' returning owner_id$$,
   'Second user cannot edit legacy workspace_preferences');
+select is_empty(
+  $$update public.workspace_preferences set accent_color = 'coral', hidden_widgets = array['today'] returning owner_id$$,
+  'Second user cannot edit legacy dashboard preferences');
 select is_empty(format('delete from public.%I returning owner_id', table_name), 'Second user cannot delete legacy ' || table_name)
 from (values ('tasks'), ('notes'), ('projects'), ('workspace_preferences')) as tables(table_name);
 
