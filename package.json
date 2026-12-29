@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/run-e2e.mjs",
+    "test:e2e:notes": "node tests/run-e2e.mjs --notes",
     "test:db": "supabase test db",
     "supabase": "supabase"
   },

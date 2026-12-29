@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { serverAuth } from "../../lib/supabase/server";
+import { isRegisteredOwner, serverAuth } from "../../lib/supabase/server";
 
 export async function signIn(_message: string | null, form: FormData) {
   const email = form.get("email");
@@ -16,7 +16,7 @@ export async function signIn(_message: string | null, form: FormData) {
   const { data, error } = await auth.client.auth.signInWithPassword({ email: email.trim(), password });
   if (error || !data.user) return "Unable to sign in. Check your email and password and try again.";
 
-  if (data.user.id !== auth.ownerId) {
+  if (data.user.id !== auth.ownerId || !await isRegisteredOwner(auth.client)) {
     await auth.client.auth.signOut({ scope: "local" });
     return "Unable to sign in. Check your email and password and try again.";
   }

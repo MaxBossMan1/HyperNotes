@@ -1,11 +1,11 @@
 # Development handoff
 
-**Next** — Await merge approval for [HN-02](tasks.md). For HN-03, provision the disposable browser owner in the test database before testing real note writes.
+**Next** — Review HN-03 on `feature/HN-03-notes`, then start [HN-04, Tasks](tasks.md) after merge approval.
 
-**Done** — HN-02 adds password sign-in for the provisioned owner, protected workspace routes and sign-out. Supabase migrations protect projects, notes and tasks with ownership policies and same-owner relationships. The README documents local provisioning and hosted Auth settings.
+**Done** — HN-03 adds plain paragraph notes with optional projects, Inbox, search, archive and restore. Stale saves preserve the saved version and let the owner inspect it and keep their draft as a copy. Sign-in and browser fixtures use the Postgres owner registry.
 
-**Verification** — Clean npm install, lint, strict TypeScript, 9 Vitest tests and the production build passed. Local PostgreSQL 17 passed all 68 policy assertions, including denial of non-owner access to legacy rows. Local GoTrue rejected public signup, and Playwright passed 20 cases across development and production at 390 × 844 and 1440 × 900. This includes sign-out, session persistence, second-user denial and keyboard navigation.
+**Verification** — Clean install, ESLint, strict TypeScript, 9 Vitest tests and the Webpack production build passed. PostgreSQL 17 passed all 81 policy assertions. A legacy migration check confirmed search backfill for paragraph notes and preservation of unsupported documents. Playwright passed the two-context note workflow at 390 × 844 and 1440 × 900, with screenshots of the changed routes and key states.
 
-**Cloud limitation** — Docker ran out of space starting the full Supabase stack. The checks used the official PostgreSQL 17 Alpine image, pgTAP and the GoTrue image selected by the Supabase CLI. Browser checks exercised GoTrue through a loopback forwarding server. SQL checks ran directly against Postgres. Hosted CI with the complete stack remains unverified.
+**Cloud limitation** — Docker exhausted its disk quota on the full Supabase stack. Local verification used PostgreSQL 17, pgTAP, GoTrue and PostgREST over loopback. Turbopack could not bind its local worker, so the production build used Webpack.
 
 **Later dependencies** — Physical Pixel and Windows checks remain part of HN-08. Drive access remains unverified.

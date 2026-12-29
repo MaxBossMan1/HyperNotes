@@ -16,3 +16,39 @@ input:focus-visible {
   outline: 2px solid #99f6e4;
   outline-offset: 3px;
 }
+
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #99f6e4;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .note-panel {
+    @apply min-w-0 rounded-2xl border border-zinc-700 bg-[#222326] p-4 sm:p-6;
+  }
+
+  .note-button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-600 px-4 py-2
+      text-sm font-semibold text-zinc-100 hover:border-zinc-500 hover:bg-zinc-700/50
+      disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .note-button.note-primary {
+    @apply border-teal-200 bg-teal-200 text-[#122522] hover:border-teal-100 hover:bg-teal-100;
+  }
+
+  .note-label {
+    @apply flex min-w-0 flex-col gap-2 text-sm font-medium text-zinc-200;
+  }
+
+  .note-input {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-zinc-600 bg-[#191a1c] px-3 py-2
+      text-base font-normal text-zinc-100 placeholder:text-zinc-500;
+  }
+
+  .note-heading {
+    @apply break-words text-4xl font-semibold tracking-tight sm:text-5xl;
+  }
+}

@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { signInAsOwner, submitSignIn } from "./session";
 
-const privateRoutes = ["/", "/inbox", "/today", "/projects"];
+const privateRoutes = ["/", "/inbox", "/today", "/projects", "/archive", "/search", "/notes/new",
+  "/notes/20000000-0000-4000-8000-000000000001", "/projects/20000000-0000-4000-8000-000000000001"];
 
 test("protects every workspace route and renders sign-in", async ({ page }, testInfo) => {
   for (const route of privateRoutes) {

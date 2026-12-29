@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -29,16 +30,28 @@ export async function serverAuth(writable = false) {
   };
 }
 
-export const getOwner = cache(async () => {
+export async function isRegisteredOwner(client: SupabaseClient) {
+  const { data, error } = await client.rpc("workspace_owner_registered");
+  return !error && data === true;
+}
+
+export const getWorkspaceAuth = cache(async () => {
   const auth = await serverAuth();
   if (!auth) return null;
 
   const { data, error } = await auth.client.auth.getUser();
-  return !error && data.user?.id === auth.ownerId ? data.user : null;
+  if (error || data.user?.id !== auth.ownerId || !await isRegisteredOwner(auth.client)) return null;
+  return { user: data.user, client: auth.client };
 });
 
+export const getOwner = async () => (await getWorkspaceAuth())?.user ?? null;
+
+export async function requireWorkspaceAuth() {
+  const auth = await getWorkspaceAuth();
+  if (!auth) redirect("/sign-in");
+  return auth;
+}
+
 export async function requireOwner() {
-  const owner = await getOwner();
-  if (!owner) redirect("/sign-in");
-  return owner;
+  return (await requireWorkspaceAuth()).user;
 }

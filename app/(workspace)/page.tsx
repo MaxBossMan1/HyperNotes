@@ -1,16 +1,20 @@
 import Link from "next/link";
-import { requireOwner } from "../../lib/supabase/server";
+import { getProjects, listNotes } from "../../lib/workspace-data";
+import { NoteList } from "./notes/note-list";
 import { SectionContent } from "../section-content";
 import { sections, type Section } from "../workspace";
 
 const sectionKeys = Object.keys(sections) as Section[];
 
 export default async function Home() {
-  await requireOwner();
+  const [recent, inbox, projects] = await Promise.all([
+    listNotes({ limit: 5 }), listNotes({ inbox: true, limit: 1 }), getProjects(),
+  ]);
+  const activeProjects = projects.filter((project) => !project.archived_at);
 
   return (
     <>
-      <h1 className="mb-8 text-4xl font-semibold tracking-tight sm:text-5xl">Home</h1>
+      <h1 className="note-heading mb-7">Home</h1>
       <div className="grid gap-4 md:grid-cols-3">
         {sectionKeys.map((section) => (
           <section key={section} className="min-w-0 rounded-2xl border border-zinc-700 bg-[#222326] p-5">
@@ -26,10 +30,18 @@ export default async function Home() {
                 </svg>
               </Link>
             </h2>
-            <SectionContent section={section} />
+            {section === "inbox" && inbox.length
+              ? <p className="break-words text-sm text-zinc-300">{inbox[0].title}</p>
+              : section === "projects" && activeProjects.length
+                ? <Link href={`/projects/${activeProjects[0].id}`} className="break-words text-sm text-teal-200">{activeProjects[0].title}</Link>
+                : <SectionContent section={section} />}
           </section>
         ))}
       </div>
+      {recent.length > 0 && <section aria-labelledby="recent-notes" className="mt-8 max-w-3xl space-y-4">
+        <h2 id="recent-notes" className="text-xl font-semibold tracking-tight">Recent notes</h2>
+        <NoteList notes={recent} projects={projects} empty="" />
+      </section>}
     </>
   );
 }

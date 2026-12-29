@@ -9,6 +9,10 @@ insert into auth.users (id, email) values
   ('10000000-0000-4000-8000-000000000002', 'sql-second@example.test');
 
 set local role anon;
+select throws_ok('select public.workspace_owner_registered()', '42501', null,
+  'Anonymous users cannot call the owner registration check');
+select throws_ok($$select * from public.search_notes('boat')$$, '42501', null,
+  'Anonymous users cannot search notes');
 select throws_ok(format('select * from public.%I', table_name), '42501', null,
   'Anonymous read denied on ' || table_name)
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
@@ -24,6 +28,7 @@ from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+select is(public.workspace_owner_registered(), false, 'The Auth user is denied until database registration');
 select throws_ok($$insert into projects (title) values ('Unconfigured')$$,
   '42501', null, 'Unprovisioned workspace denies writes');
 select throws_ok($$insert into hypernotes_private.workspace_owner (user_id) values (auth.uid())$$,
@@ -33,6 +38,7 @@ insert into hypernotes_private.workspace_owner (user_id) values (auth.uid());
 select throws_ok($$insert into hypernotes_private.workspace_owner (user_id)
   values ('10000000-0000-4000-8000-000000000002')$$, '23505', null, 'Only one owner can be provisioned');
 set local role authenticated;
+select is(public.workspace_owner_registered(), true, 'The registered Auth user can open the workspace');
 select lives_ok($$insert into projects (id, title)
   values ('20000000-0000-4000-8000-000000000001', 'Boat')$$, 'Owner creates a project');
 select lives_ok($$insert into notes (id, title, project_id, document) values
@@ -54,7 +60,23 @@ select throws_ok(
   '42501', null, 'Owner cannot transfer rows in ' || table_name)
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 
+select lives_ok($$update notes set search_text = 'Spare gasket 100%' where title like 'Hatch%'$$,
+  'The owner can save extracted note text');
+select results_eq($$select id from public.search_notes('GASKET 100%')$$,
+  $$values ('30000000-0000-4000-8000-000000000001'::uuid)$$,
+  'Search matches extracted text case-insensitively and treats percent literally');
+select results_eq($$select id from public.search_notes('hatch', '20000000-0000-4000-8000-000000000001')$$,
+  $$values ('30000000-0000-4000-8000-000000000001'::uuid)$$,
+  'Search matches title in the requested project');
+select is_empty($$select id from public.search_notes('shopping', '20000000-0000-4000-8000-000000000001')$$,
+  'Project search excludes project-free notes');
+select lives_ok($$update notes set archived_at = now() where title like 'Hatch%'$$, 'The owner archives a note');
+select is_empty($$select id from public.search_notes('gasket')$$, 'Search excludes archived notes');
+select lives_ok($$update notes set archived_at = null where title like 'Hatch%'$$, 'The owner restores a note');
+
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+select is(public.workspace_owner_registered(), false, 'A second Auth user is not the registered owner');
+select is_empty($$select id from public.search_notes('gasket')$$, 'Search respects the provisioning policy');
 select is_empty(format('select id from public.%I', table_name), 'Second user cannot read owner ' || table_name)
 from (values ('projects'), ('notes'), ('tasks')) as tables(table_name);
 select is_empty(format('update public.%I set title = %L returning id', table_name, 'Other'),

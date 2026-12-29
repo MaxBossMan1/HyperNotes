@@ -23,7 +23,8 @@ Each checkbox is a candidate GitHub issue. Release each milestone after its chec
 ### v0.1 • Personal notebook
 - [x] Scaffold a responsive TypeScript app with CI. Verify keyboard navigation and layout at 390 and 1440 px (HN-01).
 - [x] Add private sign-in. Verify a second identity cannot read or write the owner's data (HN-02).
-- [ ] Build Inbox, Today, search, optional projects and manual checklists with due dates. Create a note on one device and complete a linked task on another.
+- [x] Capture paragraph notes with optional projects. Verify Inbox, search, project filtering, archive and restore, and revision conflict recovery in two browser contexts (HN-03).
+- [ ] Build Today and manual checklists with due dates. Create a note on one device and complete a linked task on another (HN-04).
 - [ ] Export notes and tasks as JSON and readable Markdown. Restore a test export before storing irreplaceable notes.
 
 - [ ] Customize dashboard widgets and accent color, reload and verify preferences persist.

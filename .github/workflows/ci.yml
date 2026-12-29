@@ -28,9 +28,10 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_MODE: development
+      - run: npm run test:e2e:notes
       - uses: actions/upload-artifact@v4
         with:
-          name: development-previews
+          name: desktop-and-mobile-previews
           path: test-results/**/*.png
           if-no-files-found: error
           retention-days: 7

@@ -17,5 +17,8 @@
 
 - HN-02 uses password sign-in for one provisioned Supabase Auth UUID, server-only session handling, and owner-scoped Postgres policies. The task and note foreign keys include the owner UUID so links cannot cross workspaces. Deleting a project or source note clears the optional link and retains the dependent row.
 
+- HN-03 keeps note IDs stable when assigning projects or changing archive state. The editor submits its loaded revision with each save, and the database update matches that revision atomically. Conflicts show the current saved version and let the owner save their draft under a new ID.
+- Use the same Postgres owner registry to admit owner sessions and enforce row policies. Browser tests provision a disposable Auth user in that registry and unregister it before cleanup.
+
 Append a short reason and affected task when changing a decision.
 - HN-02 requires the same UUID in server configuration and the private singleton database registration. Restrictive policies deny access without registration and prevent other accounts from using even their own legacy rows. Apply both checks to future workspace tables.
