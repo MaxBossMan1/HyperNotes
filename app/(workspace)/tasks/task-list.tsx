@@ -8,21 +8,36 @@ import { mutateTask, type TaskItemState } from "./actions";
 
 const initialItemState: TaskItemState = {};
 
-function TaskRow({
-  task,
-  today,
-  projects,
-  notes,
-  hideNoteLink = false,
-}: {
+type TaskRowProps = {
   task: Task;
   today: string;
   projects: Project[];
   notes: NoteSummary[];
   hideNoteLink?: boolean;
+};
+
+function TaskRow(props: TaskRowProps) {
+  const [editingRevision, setEditingRevision] = useState<number | null>(null);
+  const revision = editingRevision ?? props.task.revision;
+  return (
+    <TaskRowContent
+      key={revision}
+      {...props}
+      revision={revision}
+      editing={editingRevision !== null}
+      setEditing={(open) => setEditingRevision(open ? props.task.revision : null)}
+    />
+  );
+}
+
+function TaskRowContent({
+  task, today, projects, notes, hideNoteLink = false, revision, editing, setEditing,
+}: TaskRowProps & {
+  revision: number;
+  editing: boolean;
+  setEditing: (open: boolean) => void;
 }) {
   const [copyId] = useState(() => crypto.randomUUID());
-  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [dueOn, setDueOn] = useState(task.due_on ?? "");
   const [project, setProject] = useState(task.project_id ?? "");
@@ -38,7 +53,6 @@ function TaskRow({
     initialItemState,
   );
 
-  const currentRevision = state.revision ?? task.revision;
   const dueState = taskDueState(task, today);
   const completed = Boolean(task.completed_at);
   const linkedProject = projects.find((item) => item.id === task.project_id && !item.archived_at);
@@ -104,7 +118,7 @@ function TaskRow({
 
         <div className="flex flex-wrap items-center gap-2">
           <form action={action}>
-            <input type="hidden" name="revision" value={currentRevision} />
+            <input type="hidden" name="revision" value={revision} />
             <button
               className={`note-button ${completed ? "" : "note-primary"}`}
               name="operation"
@@ -120,7 +134,7 @@ function TaskRow({
             className="note-button"
             aria-expanded={editing}
             aria-label={`Edit ${task.title}`}
-            onClick={() => setEditing((open) => !open)}
+            onClick={() => setEditing(!editing)}
           >
             {editing ? "Close" : "Edit"}
           </button>
@@ -129,7 +143,7 @@ function TaskRow({
 
       {editing && (
         <form action={action} onSubmit={submitEdit} className="mt-4 space-y-4 border-t border-zinc-700/80 pt-4">
-          <input type="hidden" name="revision" value={currentRevision} />
+          <input type="hidden" name="revision" value={revision} />
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="note-label sm:col-span-2">
               Task title
@@ -248,7 +262,7 @@ export function TaskList({
     <ul className="overflow-hidden rounded-2xl border border-zinc-700 bg-[#222326]">
       {tasks.map((task) => (
         <TaskRow
-          key={`${task.id}-${task.revision}-${task.completed_at ?? "open"}`}
+          key={task.id}
           task={task}
           today={today}
           projects={projects}

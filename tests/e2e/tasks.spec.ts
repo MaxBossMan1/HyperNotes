@@ -200,6 +200,31 @@ test("manages standalone and note-linked tasks, Today across midnight and cross-
     await page.goto("/today");
     await expect(todayItems).toHaveCount(4);
     await expect(page.locator("main ul")).toContainText("Replace hatch gasket");
+
+    await page.goto("/tasks");
+    await other.goto("/tasks");
+    const original = "Charge LiPo packs";
+    const local = "Charge both packs";
+    const remote = "Charge spare pack";
+    const row = page.locator("li").filter({ has: page.getByRole("button", { name: /^Edit Charge/ }) });
+    await row.getByRole("button", { name: `Edit ${original}` }).click();
+    await row.getByLabel("Task title").fill(local);
+    const otherRow = other.locator("li").filter({ hasText: original });
+    await otherRow.getByRole("button", { name: `Edit ${original}` }).click();
+    await otherRow.getByLabel("Task title").fill(remote);
+    await otherRow.getByRole("button", { name: "Save task" }).click();
+    await expect(other.getByText(remote, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Complete Buy marine grease" }).click();
+    await expect(row.getByText(remote, { exact: true })).toBeVisible();
+    await expect(row.getByLabel("Task title")).toHaveValue(local);
+    await row.getByRole("button", { name: "Save task" }).click();
+    await expect(row.getByRole("alert")).toContainText(remote);
+    await capture(page, "09-preserved-draft");
+    await row.getByRole("button", { name: "Save edit as new task" }).click();
+    await expect(page.getByText(local + " (copy)", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(remote, { exact: true })).toBeVisible();
+    await expect(page.getByText(local + " (copy)", { exact: true })).toBeVisible();
   } finally {
     await secondContext.close();
   }
