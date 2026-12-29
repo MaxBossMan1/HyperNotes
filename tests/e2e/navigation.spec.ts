@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInAsOwner } from "./session";
 
 const destinations = [
   { label: "Inbox", href: "/inbox", empty: "No notes in your inbox." },
@@ -7,7 +8,8 @@ const destinations = [
 ];
 
 test("navigates from Home by keyboard at the configured width", async ({ page }) => {
-  await page.goto("/");
+  await signInAsOwner(page);
+  await page.reload();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const noHorizontalScroll = () => page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -46,7 +48,7 @@ test("shows the expected content for the server mode", async ({ page }, testInfo
   const development = process.env.E2E_MODE === "development";
   const examples = ["Shopping list", "Check the boat hatch seal", "RC boat"];
 
-  await page.goto("/");
+  await signInAsOwner(page);
   for (const [index, destination] of destinations.entries()) {
     await expect(page.getByText(development ? examples[index] : destination.empty, { exact: true })).toBeVisible();
   }

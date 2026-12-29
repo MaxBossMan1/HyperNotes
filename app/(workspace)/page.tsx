@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { SectionContent } from "./section-content";
-import { sections, type Section } from "./workspace";
+import { requireOwner } from "../../lib/supabase/server";
+import { SectionContent } from "../section-content";
+import { sections, type Section } from "../workspace";
 
 const sectionKeys = Object.keys(sections) as Section[];
 
-export default function Home() {
+export default async function Home() {
+  await requireOwner();
+
   return (
     <>
       <h1 className="mb-8 text-4xl font-semibold tracking-tight sm:text-5xl">Home</h1>

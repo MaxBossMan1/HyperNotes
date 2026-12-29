@@ -16,6 +16,7 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
+    env: { E2E_OWNER_EMAIL: "", E2E_SECOND_EMAIL: "", E2E_PASSWORD: "" },
     command: `npm run ${development ? "dev" : "start"} -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
     timeout: 120_000,

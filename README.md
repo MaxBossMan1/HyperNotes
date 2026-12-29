@@ -18,16 +18,44 @@ Use the Node.js 24 LTS version pinned in `.nvmrc`. If you use nvm, run
 | `npm run build` | Build for production |
 | `npm start` | Serve the production build |
 | `npx playwright install chromium` | Install the browser for smoke tests |
-| `npm run test:e2e` | Test the production build at 390 and 1440 px |
+| `npm run supabase -- start` | Start local Supabase and apply migrations |
+| `npm run test:db` | Run access-policy tests against local Postgres |
+| `npm run test:e2e` | Test local Auth and the production build at 390 and 1440 px |
 
-Open `http://localhost:3000` after starting the app. Development shows labeled
-synthetic examples. The production build opens to an empty workspace. No
-credentials or external services are needed.
+## Private workspace setup
 
-Build before running the production smoke tests. To run them against the
-development server and verify the fixtures, use `E2E_MODE=development npm run test:e2e`
-on macOS or Linux, or set `$env:E2E_MODE = "development"` before running
-`npm run test:e2e` in PowerShell. Playwright starts and stops its own server.
+1. Start Docker and run `npm run supabase -- start`. The locked CLI starts
+   local Auth and Postgres and applies the migrations. Use
+   `npm run supabase -- status` for the local API URL and publishable key.
+2. Open the Studio URL from `status` and use **Authentication → Users →
+   Add user** to create and confirm one email-and-password account. Copy
+   that user's UUID.
+3. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY` from the local stack and `HYPERNOTES_OWNER_ID`
+   to the account UUID. Keep the service role key out of the app environment.
+4. Start Next.js and open `http://localhost:3000`. Sign in as the provisioned
+   owner. Development shows labeled synthetic examples. Production shows
+   empty workspace views once signed in.
+
+For a hosted deployment, apply the tracked migrations, disable new user
+signups and anonymous sign-ins in Supabase Auth, and enable email sign-in.
+Provision and confirm the owner in **Authentication → Users**. Set the
+three app environment variables and use HTTPS. If the owner loses access,
+recover the existing account in the Auth dashboard to keep its UUID and
+workspace ownership.
+
+## Acceptance checks
+
+Start local Supabase, then run `npm run test:db` for direct Postgres tests
+under anonymous and authenticated roles. Build before running
+`npm run test:e2e`. The browser runner checks that Auth rejects public signup,
+creates two disposable local accounts, and removes them after Playwright
+exits. It uses the local publishable key and supplies the owner UUID to the
+test app. No hosted Supabase credentials are needed.
+
+Use `E2E_MODE=development npm run test:e2e` on macOS or Linux, or set
+`$env:E2E_MODE = "development"` before running `npm run test:e2e` in PowerShell
+to verify the development fixtures. Playwright manages its own Next.js server.
 On Linux, install Chromium system dependencies with
 `npx playwright install --with-deps chromium` if they are missing.
 If the browser download is unavailable, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE`

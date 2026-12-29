@@ -1,3 +1,4 @@
+import { requireOwner } from "../lib/supabase/server";
 import { getExample } from "./examples";
 import { sections, type Section } from "./workspace";
 
@@ -17,7 +18,9 @@ export function SectionContent({ section }: { section: Section }) {
   );
 }
 
-export function SectionPage({ section }: { section: Section }) {
+export async function SectionPage({ section }: { section: Section }) {
+  await requireOwner();
+
   return (
     <>
       <h1 className="mb-8 text-4xl font-semibold tracking-tight">{sections[section].label}</h1>

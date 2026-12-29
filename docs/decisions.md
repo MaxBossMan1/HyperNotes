@@ -15,4 +15,6 @@
 
 - HN-01 uses Node.js 24 LTS, Tailwind CSS and a lockfile for repeatable setup. Keep synthetic examples in development so production starts with empty states. Playwright checks Chromium at both target widths.
 
+- HN-02 uses password sign-in for one provisioned Supabase Auth UUID, server-only session handling, and owner-scoped Postgres policies. The task and note foreign keys include the owner UUID so links cannot cross workspaces. Deleting a project or source note clears the optional link and retains the dependent row.
+
 Append a short reason and affected task when changing a decision.

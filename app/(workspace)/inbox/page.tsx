@@ -1,5 +1,5 @@
-import { SectionPage } from "../section-content";
-import { sections } from "../workspace";
+import { SectionPage } from "../../section-content";
+import { sections } from "../../workspace";
 
 export const metadata = { title: sections.inbox.label };
 
