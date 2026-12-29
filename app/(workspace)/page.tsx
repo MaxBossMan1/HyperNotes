@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getProjects, listNotes } from "../../lib/workspace-data";
+import { taskDueState } from "../../lib/tasks";
+import { getProjects, listNotes, listTodayTasks } from "../../lib/workspace-data";
 import { NoteList } from "./notes/note-list";
 import { SectionContent } from "../section-content";
 import { sections, type Section } from "../workspace";
@@ -7,10 +8,14 @@ import { sections, type Section } from "../workspace";
 const sectionKeys = Object.keys(sections) as Section[];
 
 export default async function Home() {
-  const [recent, inbox, projects] = await Promise.all([
-    listNotes({ limit: 5 }), listNotes({ inbox: true, limit: 1 }), getProjects(),
+  const [recent, inbox, todayResult, projects] = await Promise.all([
+    listNotes({ limit: 5 }),
+    listNotes({ inbox: true, limit: 1 }),
+    listTodayTasks({ limit: 1 }),
+    getProjects(),
   ]);
   const activeProjects = projects.filter((project) => !project.archived_at);
+  const topTask = todayResult.tasks[0];
 
   return (
     <>
@@ -32,9 +37,18 @@ export default async function Home() {
             </h2>
             {section === "inbox" && inbox.length
               ? <p className="break-words text-sm text-zinc-300">{inbox[0].title}</p>
-              : section === "projects" && activeProjects.length
-                ? <Link href={`/projects/${activeProjects[0].id}`} className="break-words text-sm text-teal-200">{activeProjects[0].title}</Link>
-                : <SectionContent section={section} />}
+              : section === "today" && topTask
+                ? (
+                  <div className="space-y-1">
+                    <p className="break-words text-sm font-medium text-zinc-200">{topTask.title}</p>
+                    <p className="text-xs text-teal-200">
+                      {taskDueState(topTask, todayResult.today) === "overdue" ? "Overdue" : "Due today"}
+                    </p>
+                  </div>
+                )
+                : section === "projects" && activeProjects.length
+                  ? <Link href={`/projects/${activeProjects[0].id}`} className="break-words text-sm text-teal-200">{activeProjects[0].title}</Link>
+                  : <SectionContent section={section} />}
           </section>
         ))}
       </div>

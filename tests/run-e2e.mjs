@@ -4,6 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 
 const args = process.argv.slice(2);
 const notes = args.includes("--notes");
+const tasks = args.includes("--tasks");
+const workdirArgs = process.env.E2E_SUPABASE_WORKDIR
+  ? ["--workdir", process.env.E2E_SUPABASE_WORKDIR]
+  : [];
 
 const local = process.env.E2E_SUPABASE_URL
   ? {
@@ -11,7 +15,7 @@ const local = process.env.E2E_SUPABASE_URL
       ANON_KEY: process.env.E2E_SUPABASE_ANON_KEY,
       SERVICE_ROLE_KEY: process.env.E2E_SUPABASE_SERVICE_ROLE_KEY,
     }
-  : JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }));
+  : JSON.parse(execFileSync("supabase", [...workdirArgs, "status", "-o", "json"], { encoding: "utf8" }));
 
 function loopback(value) {
   const url = new URL(value);
@@ -42,7 +46,7 @@ function ownerSql(sql) {
       stdio: "inherit",
     });
   } else {
-    execFileSync("supabase", ["db", "query", sql], { stdio: "inherit" });
+    execFileSync("supabase", [...workdirArgs, "db", "query", sql], { stdio: "inherit" });
   }
 }
 
@@ -86,17 +90,20 @@ try {
   console.log("Registered the disposable Auth user as the database owner.");
 
   const testEnv = { ...process.env };
+  delete testEnv.E2E_SUPABASE_WORKDIR;
   delete testEnv.E2E_SUPABASE_SERVICE_ROLE_KEY;
   delete testEnv.E2E_DATABASE_URL;
   delete testEnv.SUPABASE_SERVICE_ROLE_KEY;
   delete testEnv.SUPABASE_SECRET_KEY;
-  const child = spawn(process.execPath, ["node_modules/@playwright/test/cli.js", "test", ...args.filter((arg) => arg !== "--notes")], {
+  const passthroughArgs = args.filter((arg) => arg !== "--notes" && arg !== "--tasks");
+  const child = spawn(process.execPath, ["node_modules/@playwright/test/cli.js", "test", ...passthroughArgs], {
     env: {
       ...testEnv,
       SUPABASE_URL: url.href,
       SUPABASE_PUBLISHABLE_KEY: publishableKey,
       HYPERNOTES_OWNER_ID: ownerId,
       E2E_NOTES: notes ? "1" : "",
+      E2E_TASKS: tasks ? "1" : "",
       E2E_OWNER_EMAIL: ownerEmail,
       E2E_SECOND_EMAIL: secondEmail,
       E2E_PASSWORD: password,

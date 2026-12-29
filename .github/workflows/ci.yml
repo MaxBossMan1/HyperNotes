@@ -29,6 +29,7 @@ jobs:
         env:
           E2E_MODE: development
       - run: npm run test:e2e:notes
+      - run: npm run test:e2e:tasks
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-and-mobile-previews

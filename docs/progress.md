@@ -1,11 +1,9 @@
 # Development handoff
 
-**Next** — HN-03 merged. Follow the [local coordinator handoff](coordinator.md) for Windows setup and Antigravity evaluation before HN-04.
+**Next** — HN-04 is ready for Codex review and owner merge approval (`HN-05 — Block editor` follows after merge). Apply `20261229040000_tasks_and_preferences.sql` to the daily stack once approved.
 
-**Done** — HN-03 adds plain paragraph notes with optional projects, Inbox, search, archive and restore. Stale saves preserve the saved version and let the owner inspect it and keep their draft as a copy. Sign-in and browser fixtures use the Postgres owner registry.
+**Done** — HN-04 adds standalone and note-linked tasks with optional projects, due-date editing and clearing, completion and reopening, per-owner saved IANA time zone preferences (`public.workspace_preferences`), the Today view (`/today`, incomplete items due on or before local today, overdue first), the full task list (`/tasks`, including upcoming, undated and completed tasks), Home Today surfacing and linked task panels on `/notes/[id]` and `/projects/[id]`.
 
-**Verification** — Clean install, ESLint, strict TypeScript, 9 Vitest tests and the Webpack production build passed. PostgreSQL 17 passed all 81 policy assertions. A legacy migration check confirmed search backfill for paragraph notes and preservation of unsupported documents. Playwright passed the two-context note workflow at 390 × 844 and 1440 × 900, with screenshots of the changed routes and key states.
+**Verification** — ESLint, strict TypeScript (`next typegen && tsc --noEmit`), 15 Vitest unit tests and the standard Turbopack production build passed on Windows with pinned Node 24.22.3. Against a separate disposable Supabase CLI stack (`hypernotes-test`), all four migrations applied cleanly, PostgreSQL 17 passed 106 pgTAP policy and task query assertions, and Playwright Chromium passed 24 browser cases at 390 × 844 and 1440 × 900 (10 production workspace, 10 development workspace, 2 two-context notes regression, and 2 two-context tasks acceptance covering standalone and note-linked tasks, due-date edits and clearing, Today across local midnight, overdue and undated cases, and second-context completion appearing after refresh). The daily Supabase stack, owner registry, running dev server and `.env.local` were left untouched, and the disposable stack was removed with `--no-backup`.
 
-**Cloud limitation** — Docker exhausted its disk quota on the full Supabase stack. Local verification used PostgreSQL 17, pgTAP, GoTrue and PostgREST over loopback. Turbopack could not bind its local worker, so the production build used Webpack.
-
-**Later dependencies** — Physical Pixel and Windows checks remain part of HN-08. Drive access remains unverified.
+**Later dependencies** — Physical Pixel and Windows device checks remain part of HN-08. Drive access remains unverified.

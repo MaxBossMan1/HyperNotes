@@ -22,3 +22,5 @@
 
 Append a short reason and affected task when changing a decision.
 - HN-02 requires the same UUID in server configuration and the private singleton database registration. Restrictive policies deny access without registration and prevent other accounts from using even their own legacy rows. Apply both checks to future workspace tables.
+- HN-04 stores the owner's validated IANA time zone in `public.workspace_preferences` under both row-owner and provisioned-owner restrictive policies, falling back to `UTC` when unset. Today lists incomplete tasks due on or before the local calendar date in that saved time zone ordered overdue first, while `/tasks` provides the full open (dated and undated) and completed task list.
+- `E2E_SUPABASE_WORKDIR` targets a separate disposable Supabase CLI stack for acceptance runs, and `E2E_MODE=development` builds into `.next/e2e-dev` so browser checks never disturb an active daily workspace or dev server.
