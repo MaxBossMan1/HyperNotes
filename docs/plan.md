@@ -25,10 +25,10 @@ Each checkbox is a candidate GitHub issue. Release each milestone after its chec
 - [x] Add private sign-in. Verify a second identity cannot read or write the owner's data (HN-02).
 - [x] Capture paragraph notes with optional projects. Verify Inbox, search, project filtering, archive and restore, and revision conflict recovery in two browser contexts (HN-03).
 - [x] Build Today and manual checklists with due dates. Create a note on one device and complete a linked task on another (HN-04).
-- [ ] Export notes and tasks as JSON and readable Markdown. Restore a test export before storing irreplaceable notes.
+- [x] Export notes and tasks as JSON and readable Markdown. Restore a test export before storing irreplaceable notes.
 
 - [x] Customize dashboard widgets and accent color, reload and verify preferences persist.
-- [ ] Edit a note with headings and checkboxes using Markdown shortcuts. Verify the block order and checked state survive sync and export.
+- [x] Edit a note with headings and checkboxes using Markdown shortcuts. Verify the block order and checked state survive sync and export.
 
 ### v0.2 • Workshop capture
 - [ ] Test microphone access and offline recording on the Pixel early. Confirm playback on Windows. Handle denied permission and recording interruptions.

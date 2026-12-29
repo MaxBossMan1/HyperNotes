@@ -6,6 +6,7 @@ const args = process.argv.slice(2);
 const notes = args.includes("--notes");
 const tasks = args.includes("--tasks");
 const dashboard = args.includes("--dashboard");
+const portability = args.includes("--portability");
 const workdirArgs = process.env.E2E_SUPABASE_WORKDIR
   ? ["--workdir", process.env.E2E_SUPABASE_WORKDIR]
   : [];
@@ -96,7 +97,7 @@ try {
   delete testEnv.E2E_DATABASE_URL;
   delete testEnv.SUPABASE_SERVICE_ROLE_KEY;
   delete testEnv.SUPABASE_SECRET_KEY;
-  const passthroughArgs = args.filter((arg) => arg !== "--notes" && arg !== "--tasks" && arg !== "--dashboard");
+  const passthroughArgs = args.filter((arg) => arg !== "--notes" && arg !== "--tasks" && arg !== "--dashboard" && arg !== "--portability");
   const child = spawn(process.execPath, ["node_modules/@playwright/test/cli.js", "test", ...passthroughArgs], {
     env: {
       ...testEnv,
@@ -106,6 +107,7 @@ try {
       E2E_NOTES: notes ? "1" : "",
       E2E_TASKS: tasks ? "1" : "",
       E2E_DASHBOARD: dashboard ? "1" : "",
+      E2E_PORTABILITY: portability ? "1" : "",
       E2E_OWNER_EMAIL: ownerEmail,
       E2E_SECOND_EMAIL: secondEmail,
       E2E_PASSWORD: password,

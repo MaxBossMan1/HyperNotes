@@ -251,5 +251,161 @@ select isnt_empty('delete from notes returning id', 'Owner deletes their notes')
 select results_eq('select source_note_id from tasks', 'values (null::uuid)', 'Deleting a note keeps its task');
 select isnt_empty('delete from tasks returning id', 'Owner deletes their task');
 
+-- HN-07: Atomic backup restore RPC, non-empty rejection, rollback on bad record, and access isolation.
+set local role anon;
+select throws_ok($$select public.restore_workspace_backup('{}'::jsonb)$$, '42501', null,
+  'Anonymous users cannot call restore_workspace_backup');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+select throws_ok($$select public.restore_workspace_backup('{}'::jsonb)$$, '42501', null,
+  'Unregistered second user cannot call restore_workspace_backup');
+
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+-- Verify malformed backup with valid project + note + bad task at end rolls back completely (zero rows written).
+select throws_ok(
+  $$select public.restore_workspace_backup('{
+    "format": "hypernotes.backup",
+    "version": 1,
+    "exported_at": "2026-12-29T18:00:00.000Z",
+    "preferences": {
+      "time_zone": "America/Toronto",
+      "accent_color": "amber",
+      "widget_order": ["projects", "today", "recent_notes"],
+      "hidden_widgets": ["recent_notes"],
+      "created_at": "2026-12-29T10:00:00.000Z",
+      "updated_at": "2026-12-29T10:00:00.000Z",
+      "revision": 1
+    },
+    "projects": [
+      {
+        "id": "20000000-0000-4000-8000-000000000701",
+        "title": "Rollback boat",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null,
+        "cover_version": null,
+        "cover_jpeg_base64": null
+      }
+    ],
+    "notes": [
+      {
+        "id": "30000000-0000-4000-8000-000000000701",
+        "project_id": "20000000-0000-4000-8000-000000000701",
+        "title": "Rollback note",
+        "document": {"version": 2, "blocks": []},
+        "search_text": "",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null
+      }
+    ],
+    "tasks": [
+      {
+        "id": "40000000-0000-4000-8000-000000000701",
+        "project_id": "20000000-0000-4000-8000-000000000701",
+        "source_note_id": "30000000-0000-4000-8000-999999999999",
+        "title": "Broken reference task",
+        "due_on": null,
+        "completed_at": null,
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null
+      }
+    ]
+  }'::jsonb)$$,
+  '23503',
+  null,
+  'Malformed backup with a broken task reference raises foreign key error'
+);
+select is_empty('select id from public.projects', 'Rollback left zero projects');
+select is_empty('select id from public.notes', 'Rollback left zero notes');
+select is_empty('select id from public.tasks', 'Rollback left zero tasks');
+select is_empty('select owner_id from public.workspace_preferences', 'Rollback left zero preferences');
+
+-- Verify valid backup restores into empty workspace with preserved IDs, cover, links and preferences.
+select is(
+  public.restore_workspace_backup('{
+    "format": "hypernotes.backup",
+    "version": 1,
+    "exported_at": "2026-12-29T18:00:00.000Z",
+    "preferences": {
+      "time_zone": "America/Toronto",
+      "accent_color": "amber",
+      "widget_order": ["projects", "today", "recent_notes"],
+      "hidden_widgets": ["recent_notes"],
+      "created_at": "2026-12-29T10:00:00.000Z",
+      "updated_at": "2026-12-29T11:00:00.000Z",
+      "revision": 2
+    },
+    "projects": [
+      {
+        "id": "20000000-0000-4000-8000-000000000701",
+        "title": "Restored boat",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null,
+        "cover_version": "21000000-0000-4000-8000-000000000701",
+        "cover_jpeg_base64": "/9j/4A=="
+      }
+    ],
+    "notes": [
+      {
+        "id": "30000000-0000-4000-8000-000000000701",
+        "project_id": "20000000-0000-4000-8000-000000000701",
+        "title": "Restored hatch note",
+        "document": {"version": 2, "blocks": []},
+        "search_text": "gasket",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null
+      }
+    ],
+    "tasks": [
+      {
+        "id": "40000000-0000-4000-8000-000000000701",
+        "project_id": "20000000-0000-4000-8000-000000000701",
+        "source_note_id": "30000000-0000-4000-8000-000000000701",
+        "title": "Restored linked task",
+        "due_on": "2026-12-30",
+        "completed_at": null,
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "revision": 1,
+        "archived_at": null
+      }
+    ]
+  }'::jsonb),
+  '{"projects": 1, "notes": 1, "tasks": 1, "preferences_restored": true}'::jsonb,
+  'Valid backup restores projects, notes, tasks and preferences atomically'
+);
+
+-- Verify non-empty workspace rejects subsequent restore without overwriting existing data.
+select throws_ok(
+  $$select public.restore_workspace_backup('{
+    "format": "hypernotes.backup",
+    "version": 1,
+    "exported_at": "2026-12-29T18:00:00.000Z",
+    "preferences": null,
+    "projects": [],
+    "notes": [],
+    "tasks": []
+  }'::jsonb)$$,
+  'P0001',
+  null,
+  'Non-empty workspace rejects restore'
+);
+
+select results_eq(
+  'select id, owner_id, cover_version from public.projects',
+  $$values ('20000000-0000-4000-8000-000000000701'::uuid, auth.uid(), '21000000-0000-4000-8000-000000000701'::uuid)$$,
+  'Restored project keeps its ID and cover_version under the authenticated destination owner'
+);
+
 select * from finish();
 rollback;

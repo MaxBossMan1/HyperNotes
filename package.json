@@ -16,6 +16,7 @@
     "test:e2e:notes": "node tests/run-e2e.mjs --notes",
     "test:e2e:tasks": "node tests/run-e2e.mjs --tasks",
     "test:e2e:dashboard": "node tests/run-e2e.mjs --dashboard",
+    "test:e2e:portability": "node tests/run-e2e.mjs --portability",
     "test:db": "supabase test db",
     "supabase": "supabase"
   },

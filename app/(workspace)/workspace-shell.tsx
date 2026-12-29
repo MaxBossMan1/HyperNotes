@@ -14,6 +14,7 @@ import {
   InboxIcon,
   LayersIcon,
   PlusIcon,
+  PortabilityIcon,
   SearchIcon,
   TasksCheckIcon,
 } from "./icons";
@@ -41,6 +42,7 @@ const desktopMainNav = [
 const desktopSecondaryNav = [
   { label: "Tasks", href: "/tasks", Icon: TasksCheckIcon },
   { label: "Archive", href: "/archive", Icon: ArchiveBoxIcon },
+  { label: "Portability", href: "/portability", Icon: PortabilityIcon },
 ] as const;
 
 export function WorkspaceShell({
@@ -174,6 +176,7 @@ export function WorkspaceShell({
                     <Link href="/tasks" className="note-button px-3 py-1.5 text-xs">Tasks</Link>
                     <Link href="/search" className="note-button px-3 py-1.5 text-xs">Search</Link>
                     <Link href="/archive" className="note-button px-3 py-1.5 text-xs">Archive</Link>
+                    <Link href="/portability" className="note-button px-3 py-1.5 text-xs">Portability</Link>
                   </div>
                   <SignOut />
                 </div>
@@ -188,6 +191,7 @@ export function WorkspaceShell({
                     <Link href="/tasks" className="note-button">Tasks</Link>
                     <Link href="/search" className="note-button">Search</Link>
                     <Link href="/archive" className="note-button">Archive</Link>
+                    <Link href="/portability" className="note-button">Portability</Link>
                   </div>
                 </div>
                 <div className="md:hidden">
