@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   applyInputMarkdownShortcut,
-  clampBlocksToLimits,
   convertBlock,
   documentCharacterCount,
   draftSignature,
@@ -242,16 +241,11 @@ describe("paste sanitization, structured Markdown paste and bounds", () => {
     });
   });
 
-  it("clamps overflowing block counts and character counts safely", () => {
-    const manyBlocks: NoteBlock[] = Array.from({ length: 6 }, (_, idx) => ({
-      id: id(idx + 1),
-      type: "paragraph",
-      text: `Block ${idx + 1} content`,
-    }));
-    const clamped = clampBlocksToLimits(manyBlocks, 3, 25);
-    expect(clamped.truncatedBlocks).toBe(true);
-    expect(clamped.truncatedChars).toBe(true);
-    expect(clamped.blocks).toHaveLength(3);
-    expect(documentCharacterCount(clamped.blocks)).toBe(25);
+  it("preserves over-wide Markdown tables as text during conversion and paste", () => {
+    const text = "| A | B | C | D | E | F | G | H | I |";
+    const block: NoteBlock = { id: id(1), type: "paragraph", text };
+    expect(convertBlock(block, "table")).toEqual(block);
+    const markdown = text + "\n|" + " --- |".repeat(9);
+    expect(parsePastedBlocks(markdown, () => id(1)).blocks).toEqual([{ ...block, text: markdown }]);
   });
 });

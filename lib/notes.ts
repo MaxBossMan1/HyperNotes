@@ -226,7 +226,8 @@ export function convertBlock(block: NoteBlock, target: BlockTypeOption): NoteBlo
       if (block.type === "table") return block;
       const pipeRow = parseMarkdownTableRow(plainText);
       if (pipeRow && pipeRow.length >= 1) {
-        const cols = pipeRow.slice(0, tableColumnLimit);
+        if (pipeRow.length > tableColumnLimit) return block;
+        const cols = pipeRow;
         return {
           id: block.id,
           type: "table",
@@ -358,67 +359,6 @@ export function sanitizePlainText(raw: string): string {
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
 }
 
-function clampBlockTextToBudget(block: NoteBlock, budget: number): { block: NoteBlock; used: number; truncated: boolean } {
-  if (block.type !== "table") {
-    if (block.text.length <= budget) {
-      return { block, used: block.text.length, truncated: false };
-    }
-    const clamped = block.text.slice(0, Math.max(0, budget));
-    return { block: { ...block, text: clamped }, used: clamped.length, truncated: true };
-  }
-
-  let remaining = Math.max(0, budget);
-  let truncated = false;
-  const clampCell = (cell: string) => {
-    if (cell.length <= remaining) {
-      remaining -= cell.length;
-      return cell;
-    }
-    truncated = true;
-    const slice = cell.slice(0, remaining);
-    remaining = 0;
-    return slice;
-  };
-  const headers = block.headers.map(clampCell);
-  const rows = block.rows.map((row) => row.map(clampCell));
-  return {
-    block: { ...block, headers, rows },
-    used: Math.max(0, budget) - remaining,
-    truncated,
-  };
-}
-
-export function clampBlocksToLimits(
-  blocks: NoteBlock[],
-  maxBlocks = blockLimit,
-  maxChars = textLimit,
-): { blocks: NoteBlock[]; truncatedChars: boolean; truncatedBlocks: boolean } {
-  let truncatedBlocks = false;
-  let working = blocks;
-  if (working.length > maxBlocks) {
-    truncatedBlocks = true;
-    const kept = working.slice(0, maxBlocks - 1);
-    const overflowText = working
-      .slice(maxBlocks - 1)
-      .map(blockSearchText)
-      .join("\n");
-    const tail = working[maxBlocks - 1];
-    kept.push({ id: tail.id, type: "paragraph", text: overflowText });
-    working = kept;
-  }
-
-  let remaining = maxChars;
-  let truncatedChars = false;
-  const clamped: NoteBlock[] = [];
-  for (const block of working) {
-    const result = clampBlockTextToBudget(block, remaining);
-    remaining -= result.used;
-    if (result.truncated) truncatedChars = true;
-    clamped.push(result.block);
-  }
-  return { blocks: clamped, truncatedChars, truncatedBlocks };
-}
-
 /**
  * Parses sanitized multi-line plain text into structured blocks when Markdown block syntax
  * or multi-paragraph breaks are present. Treats all HTML/script text strictly as literal data.
@@ -474,15 +414,21 @@ export function parsePastedBlocks(
     const headerCells = parseMarkdownTableRow(line);
     if (headerCells && i + 1 < lines.length && isMarkdownTableDivider(lines[i + 1], headerCells.length)) {
       flushParagraph();
-      const colCount = Math.min(headerCells.length, tableColumnLimit);
-      const headers = headerCells.slice(0, colCount);
+      if (headerCells.length > tableColumnLimit) {
+        return { blocks: [{ id: createId(), type: "paragraph", text: sanitized }], structured: false };
+      }
+      const headers = headerCells;
+      const colCount = headers.length;
       const rows: string[][] = [];
       i += 2;
-      while (i < lines.length && rows.length < tableRowLimit) {
+      while (i < lines.length) {
         const rowCells = parseMarkdownTableRow(lines[i]);
         if (!rowCells) {
           i -= 1;
           break;
+        }
+        if (rows.length === tableRowLimit || rowCells.length > colCount) {
+          return { blocks: [{ id: createId(), type: "paragraph", text: sanitized }], structured: false };
         }
         const normalizedRow = Array.from({ length: colCount }, (_, col) => rowCells[col] ?? "");
         rows.push(normalizedRow);

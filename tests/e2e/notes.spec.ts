@@ -467,3 +467,30 @@ test("supports mixed blocks, Markdown shortcuts, undo, touch controls, paste saf
     await touchContext.close();
   }
 });
+
+test("preserves existing text when edits exceed document or table limits", async ({ page }, info) => {
+  await signInAsOwner(page);
+  await page.goto("/notes/new");
+  await page.getByLabel("Title", { exact: true }).fill("Boundary checks");
+  const pipeRow = "| A | B | C | D | E | F | G | H | Last cell |";
+  await page.getByLabel("Note text", { exact: true }).fill(pipeRow);
+  await page.getByLabel("Note text", { exact: true }).press("Enter");
+  await expect(page.getByText(/Tables allow up to eight columns/)).toBeVisible();
+  await expect(page.getByLabel("Note text", { exact: true })).toHaveValue(pipeRow);
+  await page.screenshot({ path: info.outputPath("table-column-limit.png") });
+  await page.getByRole("button", { name: "Add paragraph" }).click();
+  const first = page.getByLabel("Paragraph 1", { exact: true });
+  const second = page.getByLabel("Paragraph 2", { exact: true });
+  const tail = "x".repeat(20000 - pipeRow.length - 1) + "Z";
+  await second.fill(tail);
+  await first.press("End");
+  await first.press("Y");
+  await expect(page.getByText(/Edit could not fit/)).toBeVisible();
+  await expect(first).toHaveValue(pipeRow);
+  await expect(second).toHaveValue(tail);
+  await page.getByRole("button", { name: "Create note" }).click();
+  await expect(page).toHaveURL(/\/notes\/[\da-f-]+$/);
+  await page.reload();
+  await expect(first).toHaveValue(pipeRow);
+  await expect(second).toHaveValue(tail);
+});

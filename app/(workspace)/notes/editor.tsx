@@ -16,7 +16,7 @@ import {
   applyInputMarkdownShortcut,
   blockLimit,
   blockTypeOption,
-  clampBlocksToLimits,
+  documentCharacterCount,
   convertBlock,
   currentDocumentVersion,
   draftSignature,
@@ -290,7 +290,7 @@ export function NoteEditor({
     }
   }, [editor.focusSeq, editor.pendingFocus]);
 
-  function applyClampedUpdate(
+  function applyEditorUpdate(
     prev: EditorHistoryState,
     rawNextBlocks: NoteBlock[],
     options: {
@@ -302,11 +302,9 @@ export function NoteEditor({
       customNotice?: string | null;
     },
   ): EditorHistoryState {
-    const { blocks: clampedBlocks, truncatedBlocks, truncatedChars } = clampBlocksToLimits(
-      rawNextBlocks,
-      blockLimit,
-      textLimit,
-    );
+    if (rawNextBlocks.length > blockLimit || documentCharacterCount(rawNextBlocks) > textLimit) {
+      return { ...prev, notice: "Edit could not fit. Notes allow up to 100 blocks and 20,000 characters." };
+    }
     let past = prev.past;
     if (options.pushHistory) {
       past = pushSnapshot(past, {
@@ -318,24 +316,15 @@ export function NoteEditor({
       past = pushSnapshot(past, options.extraSnapshot);
     }
 
-    let notice = options.customNotice ?? null;
-    if (truncatedBlocks && truncatedChars) {
-      notice = "Content was trimmed to fit the 100-block and 20,000-character limits.";
-    } else if (truncatedBlocks) {
-      notice = "Extra blocks were combined to stay within the 100-block limit.";
-    } else if (truncatedChars) {
-      notice = "Text was trimmed to stay within the 20,000-character limit.";
-    }
-
     const shouldFocus = options.nextFocus !== undefined && options.nextFocus !== null;
     return {
-      blocks: clampedBlocks,
+      blocks: rawNextBlocks,
       past,
       future: [],
       coalesceKey: options.coalesceKey ?? null,
       pendingFocus: options.nextFocus ?? null,
       focusSeq: shouldFocus ? prev.focusSeq + 1 : prev.focusSeq,
-      notice,
+      notice: options.customNotice ?? null,
     };
   }
 
@@ -424,7 +413,7 @@ export function NoteEditor({
               end: shortcut.cursorOffset ?? 0,
             };
         const shouldPushBase = prev.coalesceKey !== targetKey;
-        return applyClampedUpdate(prev, nextBlocks, {
+        return applyEditorUpdate(prev, nextBlocks, {
           pushHistory: shouldPushBase,
           snapshotFocus: priorFocus,
           extraSnapshot: {
@@ -450,7 +439,7 @@ export function NoteEditor({
       const nextBlocks = prev.blocks.map((item) =>
         item.id === block.id && item.type !== "table" ? { ...item, text: nextText } : item,
       );
-      return applyClampedUpdate(prev, nextBlocks, {
+      return applyEditorUpdate(prev, nextBlocks, {
         pushHistory: !coalesce,
         snapshotFocus: priorFocus,
         coalesceKey: targetKey,
@@ -474,7 +463,7 @@ export function NoteEditor({
           const nextBlocks = prev.blocks.map((item) =>
             item.id === block.id ? ({ id: block.id, type: "paragraph", text: block.text } as const) : item,
           );
-          return applyClampedUpdate(prev, nextBlocks, {
+          return applyEditorUpdate(prev, nextBlocks, {
             pushHistory: true,
             snapshotFocus: { kind: "text", blockId: block.id, start: 0, end: 0 },
             nextFocus: { kind: "text", blockId: block.id, start: 0, end: 0 },
@@ -500,7 +489,7 @@ export function NoteEditor({
               end: previousBlock.text.length,
             };
         setEditor((prev) =>
-          applyClampedUpdate(
+          applyEditorUpdate(
             prev,
             prev.blocks.filter((item) => item.id !== block.id),
             {
@@ -520,7 +509,11 @@ export function NoteEditor({
         const pipeCells = !block.text.includes("\n") ? parseMarkdownTableRow(block.text) : null;
         if (pipeCells && pipeCells.length >= 1) {
           event.preventDefault();
-          const headers = pipeCells.slice(0, tableColumnLimit);
+          if (pipeCells.length > tableColumnLimit) {
+            setEditor((prev) => ({ ...prev, notice: "Tables allow up to eight columns. Your original text is preserved." }));
+            return;
+          }
+          const headers = pipeCells;
           const tableBlock: TableBlock = {
             id: block.id,
             type: "table",
@@ -528,7 +521,7 @@ export function NoteEditor({
             rows: [Array.from({ length: headers.length }, () => "")],
           };
           setEditor((prev) =>
-            applyClampedUpdate(
+            applyEditorUpdate(
               prev,
               prev.blocks.map((item) => (item.id === block.id ? tableBlock : item)),
               {
@@ -549,7 +542,7 @@ export function NoteEditor({
       ) {
         event.preventDefault();
         setEditor((prev) =>
-          applyClampedUpdate(
+          applyEditorUpdate(
             prev,
             prev.blocks.map((item) =>
               item.id === block.id ? ({ id: block.id, type: "paragraph", text: "" } as const) : item,
@@ -584,7 +577,7 @@ export function NoteEditor({
           const pos = nextBlocks.findIndex((item) => item.id === block.id);
           if (pos === -1) return prev;
           nextBlocks.splice(pos, 1, updatedCurrent, nextBlock);
-          return applyClampedUpdate(prev, nextBlocks, {
+          return applyEditorUpdate(prev, nextBlocks, {
             pushHistory: true,
             snapshotFocus: { kind: "text", blockId: block.id, start: selStart, end: selEnd },
             nextFocus: { kind: "text", blockId: newId, start: 0, end: 0 },
@@ -668,7 +661,7 @@ export function NoteEditor({
                 start: lastInserted.text.length,
                 end: lastInserted.text.length,
               };
-          return applyClampedUpdate(prev, nextBlocks, {
+          return applyEditorUpdate(prev, nextBlocks, {
             pushHistory: true,
             snapshotFocus: { kind: "text", blockId: block.id, start: selStart, end: selEnd },
             nextFocus,
@@ -685,7 +678,7 @@ export function NoteEditor({
       const nextBlocks = prev.blocks.map((item) =>
         item.id === block.id && item.type !== "table" ? { ...item, text: mergedText } : item,
       );
-      return applyClampedUpdate(prev, nextBlocks, {
+      return applyEditorUpdate(prev, nextBlocks, {
         pushHistory: true,
         snapshotFocus: { kind: "text", blockId: block.id, start: selStart, end: selEnd },
         nextFocus: { kind: "text", blockId: block.id, start: cursor, end: cursor },
@@ -696,11 +689,15 @@ export function NoteEditor({
   function changeBlockType(block: NoteBlock, target: BlockTypeOption) {
     if (isArchived || blockTypeOption(block) === target) return;
     const converted = convertBlock(block, target);
+    if (converted === block) {
+      setEditor((prev) => ({ ...prev, notice: "Tables allow up to eight columns. Your original text is preserved." }));
+      return;
+    }
     const nextFocus: FocusTarget = converted.type === "table"
       ? { kind: "table-header", blockId: converted.id, col: 0, start: converted.headers[0].length, end: converted.headers[0].length }
       : { kind: "text", blockId: converted.id, start: converted.text.length, end: converted.text.length };
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) => (item.id === block.id ? converted : item)),
         {
@@ -724,7 +721,7 @@ export function NoteEditor({
       const nextBlocks = [...prev.blocks];
       const [removed] = nextBlocks.splice(index, 1);
       nextBlocks.splice(targetIndex, 0, removed);
-      return applyClampedUpdate(prev, nextBlocks, {
+      return applyEditorUpdate(prev, nextBlocks, {
         pushHistory: true,
         nextFocus,
       });
@@ -737,7 +734,7 @@ export function NoteEditor({
       if (prev.blocks.length <= 1) {
         const only = prev.blocks[0];
         const cleared: NoteBlock = { id: only.id, type: "paragraph", text: "" };
-        return applyClampedUpdate(prev, [cleared], {
+        return applyEditorUpdate(prev, [cleared], {
           pushHistory: true,
           nextFocus: { kind: "text", blockId: only.id, start: 0, end: 0 },
         });
@@ -748,7 +745,7 @@ export function NoteEditor({
       const nextFocus: FocusTarget = focusBlock.type === "table"
         ? { kind: "table-header", blockId: focusBlock.id, col: 0 }
         : { kind: "text", blockId: focusBlock.id, start: focusBlock.text.length, end: focusBlock.text.length };
-      return applyClampedUpdate(prev, nextBlocks, {
+      return applyEditorUpdate(prev, nextBlocks, {
         pushHistory: true,
         nextFocus,
       });
@@ -774,7 +771,7 @@ export function NoteEditor({
       ? { kind: "table-header", blockId: newId, col: 0, start: 0, end: 0 }
       : { kind: "text", blockId: newId, start: 0, end: 0 };
     setEditor((prev) =>
-      applyClampedUpdate(prev, [...prev.blocks, newBlock], {
+      applyEditorUpdate(prev, [...prev.blocks, newBlock], {
         pushHistory: true,
         nextFocus,
       }),
@@ -784,7 +781,7 @@ export function NoteEditor({
   function toggleCheckbox(blockId: string) {
     if (isArchived) return;
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) =>
           item.id === blockId && item.type === "checkbox" ? { ...item, checked: !item.checked } : item,
@@ -831,7 +828,7 @@ export function NoteEditor({
         );
         return { ...item, rows };
       });
-      return applyClampedUpdate(prev, nextBlocks, {
+      return applyEditorUpdate(prev, nextBlocks, {
         pushHistory: !coalesce,
         snapshotFocus,
         coalesceKey: targetKey,
@@ -873,7 +870,7 @@ export function NoteEditor({
             ),
           };
         });
-        return applyClampedUpdate(prev, nextBlocks, {
+        return applyEditorUpdate(prev, nextBlocks, {
           pushHistory: true,
           nextFocus: focusTarget,
         });
@@ -914,7 +911,7 @@ export function NoteEditor({
         }
         return { ...item, headers, rows };
       });
-      return applyClampedUpdate(prev, nextBlocks, { pushHistory: true });
+      return applyEditorUpdate(prev, nextBlocks, { pushHistory: true });
     });
   }
 
@@ -922,7 +919,7 @@ export function NoteEditor({
     if (isArchived || table.rows.length >= tableRowLimit) return;
     const newRowIdx = table.rows.length;
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) =>
           item.id === table.id && item.type === "table"
@@ -941,7 +938,7 @@ export function NoteEditor({
     if (isArchived || table.rows.length <= 1) return;
     const nextRowIdx = table.rows.length - 2;
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) =>
           item.id === table.id && item.type === "table" ? { ...item, rows: item.rows.slice(0, -1) } : item,
@@ -958,7 +955,7 @@ export function NoteEditor({
     if (isArchived || table.headers.length >= tableColumnLimit) return;
     const newColIdx = table.headers.length;
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) =>
           item.id === table.id && item.type === "table"
@@ -981,7 +978,7 @@ export function NoteEditor({
     if (isArchived || table.headers.length <= 1) return;
     const nextColIdx = table.headers.length - 2;
     setEditor((prev) =>
-      applyClampedUpdate(
+      applyEditorUpdate(
         prev,
         prev.blocks.map((item) =>
           item.id === table.id && item.type === "table"
