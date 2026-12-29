@@ -1,6 +1,6 @@
 # Development handoff
 
-**Next** — Review HN-03 on `feature/HN-03-notes`, then start [HN-04, Tasks](tasks.md) after merge approval.
+**Next** — HN-03 merged. Follow the [local coordinator handoff](coordinator.md) for Windows setup and Antigravity evaluation before HN-04.
 
 **Done** — HN-03 adds plain paragraph notes with optional projects, Inbox, search, archive and restore. Stale saves preserve the saved version and let the owner inspect it and keep their draft as a copy. Sign-in and browser fixtures use the Postgres owner registry.
 
