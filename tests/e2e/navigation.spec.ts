@@ -38,7 +38,11 @@ test("navigates from Home by keyboard at the configured width", async ({ page })
   }
 });
 
-test("shows the expected content for the server mode", async ({ page }) => {
+test("shows the expected content for the server mode", async ({ page }, testInfo) => {
+  const capture = (name: string) => page.screenshot({
+    path: testInfo.outputPath(name + ".png"),
+    animations: "disabled",
+  });
   const development = process.env.E2E_MODE === "development";
   const examples = ["Shopping list", "Check the boat hatch seal", "RC boat"];
 
@@ -48,10 +52,12 @@ test("shows the expected content for the server mode", async ({ page }) => {
   }
   await expect(page.getByText("Synthetic example", { exact: true })).toHaveCount(development ? 3 : 0);
 
+  await capture("Home");
   for (const [index, destination] of destinations.entries()) {
     await page.goto(destination.href);
     await expect(page.getByText(development ? examples[index] : destination.empty, { exact: true })).toBeVisible();
     await expect(page.getByText("Synthetic example", { exact: true })).toHaveCount(development ? 1 : 0);
+    await capture(destination.label);
     if (!development) {
       for (const example of examples) {
         await expect(page.getByText(example, { exact: true })).toHaveCount(0);

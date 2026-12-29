@@ -32,3 +32,10 @@ On Linux, install Chromium system dependencies with
 `npx playwright install --with-deps chromium` if they are missing.
 If the browser download is unavailable, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE`
 to the absolute path of an installed Chromium binary.
+
+### Reviewing UI changes
+
+Each browser suite writes desktop and mobile PNGs for Home, Inbox, Today and
+Projects under `test-results/`. The next suite replaces these files. GitHub
+Actions retains the development renders in the `development-previews` artifact
+for seven days. See the [review workflow](docs/review.md).

@@ -1,5 +1,7 @@
 # HyperNotes development
 
+Follow docs/review.md for feature branches and handoff. For visual changes always include rendered desktop and mobile screenshots without waiting for a request. Keep main unchanged until merge approval.
+
 Start with docs/progress.md and the active item in docs/tasks.md. Read the relevant sections of docs/plan.md and docs/architecture.md before implementation. Use the existing checkout. Keep changes scoped to the active milestone and update the backlog with verified progress.
 
 Preserve project-free notes, original captures and manual edits. Require explicit approval for AI-created tasks and project changes. Never commit credentials, personal recordings or private exports.

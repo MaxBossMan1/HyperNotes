@@ -13,7 +13,14 @@ export default function Home() {
           <section key={section} className="min-w-0 rounded-2xl border border-zinc-700 bg-[#222326] p-5">
             <h2 className="mb-5 border-b border-zinc-700 pb-4 text-lg font-semibold">
               <Link className="rounded-sm hover:text-teal-200" href={sections[section].href}>
-                {sections[section].label} <span aria-hidden="true" className="text-teal-200">↗</span>
+                {sections[section].label} <svg
+                  aria-hidden="true" viewBox="0 0 16 16"
+                  className="inline size-4 text-teal-200"
+                  fill="none" stroke="currentColor" strokeWidth="1.6"
+                  strokeLinecap="round" strokeLinejoin="round"
+                >
+                  <path d="M3 13 13 3M4 3h9v9" />
+                </svg>
               </Link>
             </h2>
             <SectionContent section={section} />
