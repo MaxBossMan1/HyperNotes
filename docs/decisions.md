@@ -18,3 +18,4 @@
 - HN-02 uses password sign-in for one provisioned Supabase Auth UUID, server-only session handling, and owner-scoped Postgres policies. The task and note foreign keys include the owner UUID so links cannot cross workspaces. Deleting a project or source note clears the optional link and retains the dependent row.
 
 Append a short reason and affected task when changing a decision.
+- HN-02 requires the same UUID in server configuration and the private singleton database registration. Restrictive policies deny access without registration and prevent other accounts from using even their own legacy rows. Apply both checks to future workspace tables.

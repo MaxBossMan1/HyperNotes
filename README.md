@@ -29,7 +29,7 @@ Use the Node.js 24 LTS version pinned in `.nvmrc`. If you use nvm, run
    `npm run supabase -- status` for the local API URL and publishable key.
 2. Open the Studio URL from `status` and use **Authentication → Users →
    Add user** to create and confirm one email-and-password account. Copy
-   that user's UUID.
+   that user's UUID and register it in Postgres as described below.
 3. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` and
    `SUPABASE_PUBLISHABLE_KEY` from the local stack and `HYPERNOTES_OWNER_ID`
    to the account UUID. Keep the service role key out of the app environment.
@@ -39,10 +39,27 @@ Use the Node.js 24 LTS version pinned in `.nvmrc`. If you use nvm, run
 
 For a hosted deployment, apply the tracked migrations, disable new user
 signups and anonymous sign-ins in Supabase Auth, and enable email sign-in.
-Provision and confirm the owner in **Authentication → Users**. Set the
+Provision and confirm the owner in **Authentication → Users** and register the same UUID in Postgres. Set the
 three app environment variables and use HTTPS. If the owner loses access,
 recover the existing account in the Auth dashboard to keep its UUID and
 workspace ownership.
+
+### Register the database owner
+
+After applying both migrations, run this once in the trusted Supabase SQL
+editor, replacing the placeholder with the confirmed account UUID used for
+`HYPERNOTES_OWNER_ID`.
+
+```sql
+insert into hypernotes_private.workspace_owner (user_id)
+values ('<owner-uuid>');
+```
+
+For an existing installation, use the original owner's UUID. Until registration,
+Auth can sign in but workspace reads return no rows and inserts are denied.
+A second registration fails. Check the existing UUID in the SQL editor before
+retrying. Keep `hypernotes_private` outside the API's exposed schemas.
+The owner record prevents accidental deletion of the registered Auth account.
 
 ## Acceptance checks
 
@@ -51,7 +68,8 @@ under anonymous and authenticated roles. Build before running
 `npm run test:e2e`. The browser runner checks that Auth rejects public signup,
 creates two disposable local accounts, and removes them after Playwright
 exits. It uses the local publishable key and supplies the owner UUID to the
-test app. No hosted Supabase credentials are needed.
+test app. Browser fixtures exercise Auth and navigation only. The SQL tests
+register a temporary owner inside a rolled-back transaction. No hosted Supabase credentials are needed.
 
 Use `E2E_MODE=development npm run test:e2e` on macOS or Linux, or set
 `$env:E2E_MODE = "development"` before running `npm run test:e2e` in PowerShell
