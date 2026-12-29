@@ -1,0 +1,16 @@
+# Decision log
+
+## Product choices
+
+- Everyday capture works without a project. Engineering and video workflows extend the same notebook.
+- A charcoal dashboard supports configurable widgets and accents. Block editing includes Markdown shortcuts. Device reminders take priority over calendar integration.
+- AI may classify and summarize after opt-in. Task creation and project changes require approval. Budget reporting covers app API spending separately from the owner's coding subscription.
+
+## Implementation defaults
+
+- Start with a responsive Next.js PWA and npm to share UI and tests across Windows and Android. Revisit native Android after device tests expose a concrete limitation.
+- Use managed Supabase for identity and relational data so capture works away from home. Validate locally before provisioning paid resources.
+- Evaluate Drive for reference media in v0.2. Access, OAuth behavior and upload recovery remain unverified. Keep raw editing footage outside HyperNotes.
+- Start with explicit online saves and revision checks. Defer background transfers until offline recovery is tested.
+
+Append a short reason and affected task when changing a decision.
