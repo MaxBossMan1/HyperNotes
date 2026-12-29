@@ -30,7 +30,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   ];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <Link href={note.archived_at ? "/archive" : project ? `/projects/${project.id}` : "/inbox"}
         className="break-words text-sm font-medium text-teal-200">
         ← {note.archived_at ? "Archive" : project?.title ?? "Inbox"}

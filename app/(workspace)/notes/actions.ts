@@ -2,7 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { draftSignature, isId, paragraphLimit, readDocument, searchableText, textLimit, titleLimit, type Note, type NoteDocument } from "../../../lib/notes";
+import {
+  blockLimit,
+  currentDocumentVersion,
+  documentCharacterCount,
+  draftSignature,
+  isId,
+  readDocument,
+  searchableText,
+  textLimit,
+  titleLimit,
+  type Note,
+  type NoteDocument,
+} from "../../../lib/notes";
 import { getWorkspaceAuth } from "../../../lib/supabase/server";
 import { summaryColumns } from "../../../lib/workspace-data";
 
@@ -15,28 +27,59 @@ export type SaveState = {
   status?: string;
 };
 
-function readDraft(form: FormData) {
-  const title = form.get("title");
-  const project = form.get("project");
+function parseSubmittedDocument(form: FormData): NoteDocument | null {
+  const rawDocument = form.get("document");
+  if (typeof rawDocument === "string") {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawDocument);
+    } catch {
+      return null;
+    }
+    const parsed = readDocument(parsedJson);
+    if (!parsed) return null;
+    return { version: currentDocumentVersion, blocks: parsed.blocks };
+  }
+
   const ids = form.getAll("block");
   const paragraphs = form.getAll("text");
-  if (typeof title !== "string" || !title.trim() || title.trim().length > titleLimit
-    || (project !== "" && !isId(project)) || ids.length !== paragraphs.length
-    || ids.length < 1 || ids.length > paragraphLimit) return null;
-
-  const document = readDocument({
+  if (ids.length !== paragraphs.length || ids.length < 1) return null;
+  const legacy = readDocument({
     version: 1,
     blocks: ids.map((id, index) => ({ id, type: "paragraph", text: paragraphs[index] })),
   });
-  if (!document || searchableText(document).length > textLimit) return null;
+  if (!legacy) return null;
+  return { version: currentDocumentVersion, blocks: legacy.blocks };
+}
+
+function readDraft(form: FormData) {
+  const title = form.get("title");
+  const project = form.get("project");
+  if (
+    typeof title !== "string"
+    || !title.trim()
+    || title.trim().length > titleLimit
+    || (project !== "" && !isId(project))
+  ) {
+    return null;
+  }
+
+  const document = parseSubmittedDocument(form);
+  if (
+    !document
+    || document.blocks.length < 1
+    || document.blocks.length > blockLimit
+    || documentCharacterCount(document.blocks) > textLimit
+  ) {
+    return null;
+  }
   return { title: title.trim(), project_id: project || null, document };
 }
 
 function sameDocument(original: unknown, submitted: NoteDocument) {
   const document = readDocument(original);
-  return document?.blocks.length === submitted.blocks.length
-    && document.blocks.every((block, index) =>
-      block.id === submitted.blocks[index].id && block.text === submitted.blocks[index].text);
+  if (!document) return false;
+  return draftSignature("", "", document.blocks) === draftSignature("", "", submitted.blocks);
 }
 
 export async function saveNote(id: string, copyId: string, previous: SaveState, form: FormData): Promise<SaveState> {
@@ -71,7 +114,7 @@ async function performSave(id: string, copyId: string, form: FormData): Promise<
 
   if (create || operation === "save") {
     const draft = readDraft(form);
-    if (!draft) return { error: "Enter a title and keep the note under 20,000 characters and 100 paragraphs." };
+    if (!draft) return { error: "Enter a title and keep the note valid, under 20,000 characters and 100 blocks." };
     const title = operation === "copy" ? `${draft.title.slice(0, titleLimit - 7).trimEnd()} (copy)` : draft.title;
     const fields = { ...draft, title, search_text: searchableText(draft.document) };
     if (create) {
@@ -82,7 +125,9 @@ async function performSave(id: string, copyId: string, form: FormData): Promise<
         const { data } = await client.from("notes").select("title,document,project_id,archived_at")
           .eq("id", newId).maybeSingle();
         if (!data || data.archived_at || data.title !== title || data.project_id !== fields.project_id
-          || !sameDocument(data.document, draft.document)) return { error: "Could not create the note. Open a new editor and copy your draft." };
+          || !sameDocument(data.document, draft.document)) {
+          return { error: "Could not create the note. Open a new editor and copy your draft." };
+        }
       }
       revalidatePath("/", "layout");
       redirect(`/notes/${newId}`);

@@ -21,7 +21,7 @@ Use the Node.js 24 LTS version pinned in `.nvmrc`. If you use nvm, run
 | `npm run supabase -- start` | Start local Supabase and apply migrations |
 | `npm run test:db` | Run access-policy tests against local Postgres |
 | `npm run test:e2e` | Test local Auth and production navigation at 390 and 1440 px |
-| `npm run test:e2e:notes` | Test capture and stale-save recovery at both widths |
+| `npm run test:e2e:notes` | Test capture, block editing, legacy paragraph notes and stale-save recovery at both widths |
 | `npm run test:e2e:tasks` | Test standalone and note-linked tasks, Today across midnight and cross-context completion |
 
 ## Private workspace setup

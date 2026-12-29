@@ -11,7 +11,7 @@ export default async function NewNotePage({ searchParams }: { searchParams: Prom
   const selected = active.find((item) => item.id === project);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <Link href={selected ? `/projects/${selected.id}` : "/inbox"} className="text-sm font-medium text-teal-200">
         ← {selected?.title ?? "Inbox"}
       </Link>
