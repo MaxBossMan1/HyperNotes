@@ -1,6 +1,6 @@
 # Development handoff
 
-**Next** — Implement HN-06 on feature/HN-06-dashboard. The owner reviewed both desktop and mobile directions and chose project-focused Home. The selected image is saved in design-references/HN-06/project-focused-home.png beside the checkout. See docs/decisions.md and the HN-06 acceptance checklist.
+**Next** — Implement HN-06 on feature/HN-06-dashboard. The owner reviewed both desktop and mobile directions and chose Today-first Home. The selected image is saved in design-references/HN-06/today-first-home.png beside the checkout. See docs/decisions.md and the HN-06 acceptance checklist.
 
 **Done** — HN-05 extends the versioned note format to `version: 2` (`paragraph`, `heading` levels 1–3, `bullet_item`, `numbered_item`, `checkbox`, and rectangular `table` blocks with stable UUIDs and derived search text) while continuing to open and upgrade existing `version: 1` paragraph notes and rejecting unsupported versions or block types without discarding stored content. The note editor adds live Markdown shortcuts (`#`–`###`, `-`/`*`, `1.`, `[ ]`/`[x]`/`- [ ]`, `| A | B |` + Enter, `| | `, `/table `), deterministic keyboard (`Ctrl`/`Cmd+Z`, `Ctrl+Shift+Z`/`Ctrl+Y`) and toolbar undo/redo, always-visible 44 px touch controls for block conversion, reordering, removal, checkbox toggling, and table row/column management, sanitized plain-text and structured Markdown paste handling without HTML/script execution, and rich block previews during stale-save conflict recovery. The Home dashboard remains unchanged for HN-06.
 
