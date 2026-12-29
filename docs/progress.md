@@ -1,9 +1,9 @@
 # Development handoff
 
-**Next** — [HN-01 in the v0.1 checklist](tasks.md). No external accounts or API keys needed for this task.
+**Next** — [HN-02, Private workspace](tasks.md). Check for a compatible container runtime for local Supabase.
 
-**Done** — Product scope, architecture, decisions and acceptance checks documented. No application code, dependencies or CI yet.
+**Done** — HN-01 ships a charcoal Home with Inbox, Today and Projects. Development shows labeled boat and shopping examples. Production shows empty states. The GitHub Actions workflow runs lint, type checking, unit tests, a production build and browser smoke tests.
 
-**Verification** — Documentation only. No runtime, device or provider checks completed.
+**Verification** — Fresh `npm ci`, lint, strict TypeScript, 9 Vitest tests and the production build passed. All 8 Playwright cases passed across development and production at 390 and 1440 px. Keyboard navigation and horizontal overflow were checked on all four routes. The cloud blocked the Playwright download, so the local runs used the installed Chromium. Hosted CI and physical Pixel and Windows checks are pending.
 
-**Later dependencies** — Local Supabase needs a compatible container runtime for HN-02. Check availability then. Pixel and Windows testing belongs to HN-08. Drive access remains unverified.
+**Later dependencies** — Physical device verification belongs to HN-08. Drive access remains unverified.

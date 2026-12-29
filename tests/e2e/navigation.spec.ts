@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+const destinations = [
+  { label: "Inbox", href: "/inbox", empty: "No notes in your inbox." },
+  { label: "Today", href: "/today", empty: "No tasks due today." },
+  { label: "Projects", href: "/projects", empty: "No projects yet." },
+];
+
+test("navigates from Home by keyboard at the configured width", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const noHorizontalScroll = () => page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+  expect(await noHorizontalScroll()).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+
+  for (const { label, href } of destinations) {
+    const home = nav.getByRole("link", { name: "Home", exact: true });
+    await home.focus();
+    for (const destination of destinations) {
+      await page.keyboard.press("Tab");
+      if (destination.label === label) break;
+    }
+    const link = nav.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(href + "$"));
+    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    expect(await noHorizontalScroll()).toBe(true);
+    await home.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+  }
+});
+
+test("shows the expected content for the server mode", async ({ page }) => {
+  const development = process.env.E2E_MODE === "development";
+  const examples = ["Shopping list", "Check the boat hatch seal", "RC boat"];
+
+  await page.goto("/");
+  for (const [index, destination] of destinations.entries()) {
+    await expect(page.getByText(development ? examples[index] : destination.empty, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText("Synthetic example", { exact: true })).toHaveCount(development ? 3 : 0);
+
+  for (const [index, destination] of destinations.entries()) {
+    await page.goto(destination.href);
+    await expect(page.getByText(development ? examples[index] : destination.empty, { exact: true })).toBeVisible();
+    await expect(page.getByText("Synthetic example", { exact: true })).toHaveCount(development ? 1 : 0);
+    if (!development) {
+      for (const example of examples) {
+        await expect(page.getByText(example, { exact: true })).toHaveCount(0);
+      }
+    }
+  }
+});

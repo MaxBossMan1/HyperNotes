@@ -13,4 +13,6 @@
 - Evaluate Drive for reference media in v0.2. Access, OAuth behavior and upload recovery remain unverified. Keep raw editing footage outside HyperNotes.
 - Start with explicit online saves and revision checks. Defer background transfers until offline recovery is tested.
 
+- HN-01 uses Node.js 24 LTS, Tailwind CSS and a lockfile for repeatable setup. Keep synthetic examples in development so production starts with empty states. Playwright checks Chromium at both target widths.
+
 Append a short reason and affected task when changing a decision.
