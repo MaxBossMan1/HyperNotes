@@ -62,14 +62,12 @@ export default async function PortabilityPage() {
         <div className="flex flex-wrap gap-3 pt-1">
           <a
             href="/portability/export?format=json"
-            download
             className="note-button note-primary"
           >
             Download JSON backup
           </a>
           <a
             href="/portability/export?format=markdown"
-            download
             className="note-button"
           >
             Download Markdown

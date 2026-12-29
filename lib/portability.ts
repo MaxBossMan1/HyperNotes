@@ -207,15 +207,7 @@ function isValidJpegBase64(value: string): boolean {
   return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 }
 
-export function postgresByteaToBase64(value: string | null | undefined): string | null {
-  if (!value) return null;
-  if (!value.startsWith("\\x")) return null;
-  const hex = value.slice(2);
-  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;
-  return Buffer.from(hex, "hex").toString("base64");
-}
-
-export function validateWorkspaceBackup(input: unknown): BackupValidationResult {
+export function validateWorkspaceBackup(input: unknown, { enforceRecordLimits = true } = {}): BackupValidationResult {
   if (!isPlainObject(input)) {
     return { ok: false, error: "Backup file must be a JSON object." };
   }
@@ -241,13 +233,13 @@ export function validateWorkspaceBackup(input: unknown): BackupValidationResult 
     return { ok: false, error: "Backup must include projects, notes, and tasks arrays." };
   }
 
-  if (input.projects.length > backupLimits.maxProjects) {
+  if (enforceRecordLimits && input.projects.length > backupLimits.maxProjects) {
     return { ok: false, error: `Backup exceeds the limit of ${backupLimits.maxProjects} projects.` };
   }
-  if (input.notes.length > backupLimits.maxNotes) {
+  if (enforceRecordLimits && input.notes.length > backupLimits.maxNotes) {
     return { ok: false, error: `Backup exceeds the limit of ${backupLimits.maxNotes} notes.` };
   }
-  if (input.tasks.length > backupLimits.maxTasks) {
+  if (enforceRecordLimits && input.tasks.length > backupLimits.maxTasks) {
     return { ok: false, error: `Backup exceeds the limit of ${backupLimits.maxTasks} tasks.` };
   }
 

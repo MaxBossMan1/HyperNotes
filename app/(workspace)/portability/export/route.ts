@@ -1,137 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { readDocument, type NoteDocument } from "../../../../lib/notes";
-import {
-  backupFilename,
-  backupFormat,
-  backupVersion,
-  formatWorkspaceMarkdown,
-  postgresByteaToBase64,
-  type BackupNote,
-  type BackupPreferences,
-  type BackupProject,
-  type BackupTask,
-  type WorkspaceBackup,
-} from "../../../../lib/portability";
-import {
-  resolveAccentColor,
-  resolveHiddenWidgets,
-  resolveWidgetOrder,
-} from "../../../../lib/preferences";
+import { backupFilename, backupLimits, formatWorkspaceMarkdown, validateWorkspaceBackup } from "../../../../lib/portability";
 import { getWorkspaceAuth } from "../../../../lib/supabase/server";
-import { defaultTimeZone, resolveTimeZone } from "../../../../lib/tasks";
-
-const pageSize = 100;
-
-async function fetchAllProjects(client: SupabaseClient): Promise<BackupProject[]> {
-  const projects: BackupProject[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client
-      .from("projects")
-      .select("id,title,created_at,updated_at,revision,archived_at,cover_version,cover_jpeg")
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + pageSize - 1);
-    if (error || !Array.isArray(data)) {
-      throw new Error("Could not export projects.");
-    }
-    for (const row of data) {
-      projects.push({
-        id: row.id,
-        title: row.title,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        revision: row.revision,
-        archived_at: row.archived_at ?? null,
-        cover_version: row.cover_version ?? null,
-        cover_jpeg_base64: row.cover_version ? postgresByteaToBase64(row.cover_jpeg) : null,
-      });
-    }
-    if (data.length < pageSize) return projects;
-  }
-}
-
-async function fetchAllNotes(client: SupabaseClient): Promise<BackupNote[]> {
-  const notes: BackupNote[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client
-      .from("notes")
-      .select("id,project_id,title,document,search_text,created_at,updated_at,revision,archived_at")
-      .order("updated_at", { ascending: false })
-      .order("id", { ascending: true })
-      .range(offset, offset + pageSize - 1);
-    if (error || !Array.isArray(data)) {
-      throw new Error("Could not export notes.");
-    }
-    for (const row of data) {
-      const parsedDoc: NoteDocument | null = readDocument(row.document);
-      if (!parsedDoc) {
-        throw new Error(`Note "${row.title}" uses an unsupported document format.`);
-      }
-      notes.push({
-        id: row.id,
-        project_id: row.project_id ?? null,
-        title: row.title,
-        document: parsedDoc,
-        search_text: typeof row.search_text === "string" ? row.search_text : "",
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        revision: row.revision,
-        archived_at: row.archived_at ?? null,
-      });
-    }
-    if (data.length < pageSize) return notes;
-  }
-}
-
-async function fetchAllTasks(client: SupabaseClient): Promise<BackupTask[]> {
-  const tasks: BackupTask[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client
-      .from("tasks")
-      .select("id,project_id,source_note_id,title,due_on,completed_at,created_at,updated_at,revision,archived_at")
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + pageSize - 1);
-    if (error || !Array.isArray(data)) {
-      throw new Error("Could not export tasks.");
-    }
-    for (const row of data) {
-      tasks.push({
-        id: row.id,
-        project_id: row.project_id ?? null,
-        source_note_id: row.source_note_id ?? null,
-        title: row.title,
-        due_on: row.due_on ?? null,
-        completed_at: row.completed_at ?? null,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        revision: row.revision,
-        archived_at: row.archived_at ?? null,
-      });
-    }
-    if (data.length < pageSize) return tasks;
-  }
-}
-
-async function fetchPreferences(client: SupabaseClient): Promise<BackupPreferences | null> {
-  const { data, error } = await client
-    .from("workspace_preferences")
-    .select("time_zone,accent_color,widget_order,hidden_widgets,created_at,updated_at,revision")
-    .maybeSingle();
-  if (error) {
-    throw new Error("Could not export workspace preferences.");
-  }
-  if (!data) return null;
-  return {
-    time_zone: resolveTimeZone(data.time_zone, defaultTimeZone),
-    accent_color: resolveAccentColor(data.accent_color),
-    widget_order: resolveWidgetOrder(data.widget_order),
-    hidden_widgets: resolveHiddenWidgets(data.hidden_widgets),
-    created_at: data.created_at,
-    updated_at: data.updated_at,
-    revision: data.revision,
-  };
-}
 
 export async function GET(request: Request) {
   const baseHeaders = {
@@ -151,23 +19,12 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [preferences, projects, notes, tasks] = await Promise.all([
-      fetchPreferences(auth.client),
-      fetchAllProjects(auth.client),
-      fetchAllNotes(auth.client),
-      fetchAllTasks(auth.client),
-    ]);
-
-    const exportedAt = new Date().toISOString();
-    const backup: WorkspaceBackup = {
-      format: backupFormat,
-      version: backupVersion,
-      exported_at: exportedAt,
-      preferences,
-      projects,
-      notes,
-      tasks,
-    };
+    const { data, error } = await auth.client.rpc("export_workspace_snapshot");
+    if (error || !data) throw new Error("Could not read the workspace snapshot.");
+    const checked = validateWorkspaceBackup(data, { enforceRecordLimits: requestedFormat === "json" });
+    if (!checked.ok) return new Response(checked.error, { status: 422, headers: baseHeaders });
+    const backup = checked.backup;
+    const exportedAt = backup.exported_at;
 
     if (requestedFormat === "markdown") {
       const markdown = formatWorkspaceMarkdown(backup);
@@ -181,7 +38,10 @@ export async function GET(request: Request) {
       });
     }
 
-    const json = `${JSON.stringify(backup, null, 2)}\n`;
+    const json = `${JSON.stringify(backup)}\n`;
+    if (Buffer.byteLength(json, "utf8") > backupLimits.maxBytes) {
+      return new Response("This workspace exceeds the 16 MiB JSON backup limit.", { status: 422, headers: baseHeaders });
+    }
     return new Response(json, {
       status: 200,
       headers: {

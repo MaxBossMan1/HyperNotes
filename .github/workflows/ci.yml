@@ -31,6 +31,7 @@ jobs:
       - run: npm run test:e2e:notes
       - run: npm run test:e2e:tasks
       - run: npm run test:e2e:dashboard
+      - run: npm run test:e2e:portability
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-and-mobile-previews

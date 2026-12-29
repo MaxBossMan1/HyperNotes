@@ -5,7 +5,6 @@ import {
   backupVersion,
   formatWorkspaceMarkdown,
   parseBackupJson,
-  postgresByteaToBase64,
   renderBlocksToMarkdown,
   validateWorkspaceBackup,
   type WorkspaceBackup,
@@ -177,11 +176,6 @@ describe("portability backup validation", () => {
     expect(validateWorkspaceBackup(badPrefs).ok).toBe(false);
   });
 
-  it("converts Postgres bytea hex strings to base64 cleanly", () => {
-    expect(postgresByteaToBase64("\\xffd8ffe0")).toBe(tinyJpegBase64);
-    expect(postgresByteaToBase64(null)).toBeNull();
-    expect(postgresByteaToBase64("not-hex")).toBeNull();
-  });
 
   it("builds safe export filenames", () => {
     expect(backupFilename("2026-12-29T18:00:00.000Z", "json")).toBe("hypernotes-backup-2026-12-29.json");

@@ -1,6 +1,6 @@
 # Development handoff
 
-**Next** — HN-08 — Release verification. HN-07 — Portability is implemented locally on `feature/HN-07-portability` and waiting for Codex review before pushing or merging.
+**Next** — HN-08 — Release verification. HN-07 is approved and both portability migrations are applied to the daily workspace.
 
 **Done** — HN-07 adds `/portability` with authenticated versioned JSON (`hypernotes.backup`, version `1`) and readable Markdown export (`GET /portability/export?format=json|markdown`) plus atomic JSON restore via Server Action and `public.restore_workspace_backup(jsonb)` (migration `20261229070000_portability_restore.sql`). JSON backups preserve project IDs and uploaded JPEG cover photos (`cover_version` + base64 `cover_jpeg`), notes (`document` blocks and order, `search_text`, archive state), tasks (project and `source_note_id` links, due dates, completion and archive state), and `workspace_preferences` (`time_zone`, `accent_color`, `widget_order`, `hidden_widgets`) while excluding credentials, session tokens, `owner_id`, and owner-registration data. Project-free notes and standalone tasks remain usable. Markdown export formats headings, grouped bullet/numbered lists, checkboxes, and escaped GFM pipe tables cleanly. Restore validates schema, versions, references, cover JPEG headers, and limits both in TypeScript and PostgreSQL, serializes concurrent restores with a per-owner transaction-scoped advisory lock, requires an empty registered destination workspace, assigns restored rows to the authenticated destination owner, and rolls back atomically on any failure. Navigation links to `/portability` were added to the desktop sidebar and mobile utilities.
 
@@ -9,3 +9,5 @@
 **Later dependencies** — Migration `20261229070000_portability_restore.sql` has been verified on the disposable stack only and has not been applied to the daily workspace yet. Physical Pixel and Windows installed-PWA device checks remain part of HN-08. Drive access remains unverified.
 
 **Project covers** — Replaced the fixed wireframe with owner-uploaded photos on Home and project detail. JPEG, PNG and WebP input is resized locally to a JPEG preview up to 960 pixels and 320 KiB. Both surfaces share a private project cover.
+
+**Coordinator verification** — JSON and Markdown read one owner-scoped SQL snapshot. JSON export enforces restore record and byte limits. Desktop and mobile tests verified concurrent edits across 110 notes, oversized export rejection and a 16 MiB multipart restore. The portability suite is included in hosted CI. Local lint, typecheck, build, 34 unit tests, 128 SQL assertions and all four portability browser cases passed.

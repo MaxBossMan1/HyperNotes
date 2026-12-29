@@ -318,3 +318,68 @@ test("exports JSON and Markdown, rejects invalid and nonempty restores, and rest
   expect(await restoredCover.getAttribute("src")).toBe(originalCoverSrc);
   await captureViewport(page, "03-restored-home");
 });
+
+test("downloads one consistent revision during edits and restores a large backup through the UI", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { client, userId } = await authenticatedClient(process.env.E2E_OWNER_EMAIL!, process.env.E2E_PASSWORD!);
+  const text = "Pond trial. ".repeat(1000);
+  const notes = Array.from({ length: 110 }, () => ({
+    id: crypto.randomUUID(),
+    title: "Revision A",
+    document: { version: 2, blocks: [{ id: crypto.randomUUID(), type: "paragraph", text }] },
+    search_text: text,
+  }));
+  for (let offset = 0; offset < notes.length; offset += 20) {
+    expect((await client.from("notes").insert(notes.slice(offset, offset + 20))).error).toBeNull();
+  }
+  await signInAsOwner(page);
+  await page.goto("/portability");
+  const editNotes = async () => {
+    for (const title of ["Revision B", "Revision A", "Revision B"]) {
+      const { error } = await client.from("notes").update({ title, updated_at: new Date().toISOString() }).eq("owner_id", userId);
+      expect(error).toBeNull();
+    }
+  };
+  const download = async () => {
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "Download JSON backup" }).click(),
+    ]);
+    return readFile((await file.path())!);
+  };
+  const [bytes] = await Promise.all([download(), editNotes()]);
+  expect(bytes.length).toBeGreaterThan(1024 * 1024);
+  const backup = JSON.parse(bytes.toString("utf8"));
+  const rows: { id: string; title: string }[] = backup.notes;
+  expect(rows.map((note) => note.id).sort()).toEqual(notes.map((note) => note.id).sort());
+  expect(new Set(rows.map((note) => note.title)).size).toBe(1);
+  await clearWorkspace(client, userId);
+  await page.reload();
+  // Valid JSON permits trailing whitespace. Exercise the exact advertised file limit.
+  const upload = Buffer.alloc(16 * 1024 * 1024, " ");
+  bytes.copy(upload);
+  await page.getByLabel("JSON backup file").setInputFiles({ name: "large.json", mimeType: "application/json", buffer: upload });
+  await page.getByRole("button", { name: "Restore backup" }).click();
+  await expect(page.getByRole("status")).toContainText("110 notes", { timeout: 30_000 });
+  const restored = await client.from("notes").select("id,title").order("id");
+  expect(restored.error).toBeNull();
+  expect(restored.data).toEqual(rows.map(({id, title}) => ({id, title})).sort((a,b) => a.id.localeCompare(b.id)));
+
+  // Valid notes can still exceed the aggregate JSON file limit.
+  for (let batch = 0; batch < 7; batch++) {
+    const moreNotes = notes.map(({ title, document, search_text }) => ({ title, document, search_text }));
+    expect((await client.from("notes").insert(moreNotes)).error).toBeNull();
+  }
+  const tooLarge = await page.request.get("/portability/export?format=json");
+  expect(tooLarge.status()).toBe(422);
+  expect(tooLarge.headers()["content-disposition"]).toBeUndefined();
+  expect(await tooLarge.text()).toContain("16 MiB");
+  expect((await client.from("notes").delete().eq("owner_id", userId)).error).toBeNull();
+
+  const overflow = Array.from({length: 501}, (_, index) => ({ title: `Project ${index}` }));
+  expect((await client.from("projects").insert(overflow)).error).toBeNull();
+  const rejected = await page.request.get("/portability/export?format=json");
+  expect(rejected.status()).toBe(422);
+  expect(rejected.headers()["content-disposition"]).toBeUndefined();
+  expect(await rejected.text()).toContain("500 projects");
+});
