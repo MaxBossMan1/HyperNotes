@@ -29,7 +29,7 @@ export type NoteSummary = {
   updated_at: string;
 };
 export type Note = NoteSummary & { document: unknown; revision: number };
-export type Project = { id: string; title: string; archived_at: string | null };
+export type Project = { cover_version?: string | null; id: string; title: string; archived_at: string | null };
 
 export const currentDocumentVersion = 2;
 export const titleLimit = 160;

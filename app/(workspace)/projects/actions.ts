@@ -23,3 +23,28 @@ export async function createProject(id: string, _error: string | null, form: For
   revalidatePath("/", "layout");
   redirect(`/projects/${id}`);
 }
+
+export async function saveProjectCover(id: string, expected: string | null, file: File | null) {
+  if (!isId(id) || (expected !== null && !isId(expected))) return "Invalid project photo.";
+  const auth = await getWorkspaceAuth();
+  if (!auth) return "Sign in again to change this photo.";
+  let jpeg = null;
+  if (file !== null) {
+    if (!(file instanceof File) || file.type !== "image/jpeg" || file.size > 327680) {
+      return "Choose a smaller project photo.";
+    }
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (bytes.length < 4 || bytes.readUIntBE(0, 3) !== 0xffd8ff) return "Invalid JPEG image.";
+    jpeg = "\\x" + bytes.toString("hex");
+  }
+  const update = auth.client.from("projects").update({
+    cover_jpeg: jpeg, cover_version: jpeg ? crypto.randomUUID() : null,
+  }).eq("id", id).is("archived_at", null);
+  const { data, error } = await (expected ? update.eq("cover_version", expected) : update.is("cover_version", null))
+    .select("id").maybeSingle();
+  if (error) return "Could not save the project photo. Try again.";
+  if (!data) return "The project changed. Reload before updating its photo.";
+  revalidatePath("/");
+  revalidatePath(`/projects/${id}`);
+  return null;
+}

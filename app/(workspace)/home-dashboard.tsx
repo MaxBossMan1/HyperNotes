@@ -16,7 +16,6 @@ import {
 import { taskDueState, type Task } from "../../lib/tasks";
 import { sections, type Section } from "../workspace";
 import {
-  BoatWireframeIllustration,
   CalendarIcon,
   ChevronRightIcon,
   DocumentPageIcon,
@@ -26,6 +25,7 @@ import {
   SlidersIcon,
 } from "./icons";
 import { saveDashboardPreferences, type DashboardPreferencesState } from "./preferences-actions";
+import { ProjectCover } from "./projects/project-cover";
 import { mutateTask, type TaskItemState } from "./tasks/actions";
 import { useWorkspaceTheme } from "./workspace-shell";
 
@@ -414,9 +414,7 @@ export function HomeDashboard({
           </div>
         ) : (
           <ul className="divide-y divide-zinc-800/90">
-            {activeProjects.map((project, index) => {
-              const showBoatIllustration = index === 0 && /boat/i.test(project.title);
-              return (
+            {activeProjects.map((project) => (
                 <li key={project.id} className="py-1.5 first:pt-0.5 last:pb-0 sm:py-2 sm:first:pt-1">
                   <Link
                     href={`/projects/${project.id}`}
@@ -428,15 +426,10 @@ export function HomeDashboard({
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-zinc-400 group-hover:text-zinc-200" />
                     </div>
-                    {showBoatIllustration && (
-                      <div className="mt-2 px-1 text-zinc-200/90 sm:mt-3 sm:pt-1">
-                        <BoatWireframeIllustration className="mx-auto h-auto w-full max-w-[14rem] sm:max-w-[18rem]" />
-                      </div>
-                    )}
                   </Link>
+                  <ProjectCover project={project} />
                 </li>
-              );
-            })}
+            ))}
           </ul>
         )}
       </section>

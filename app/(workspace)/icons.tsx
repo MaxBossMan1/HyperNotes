@@ -120,24 +120,3 @@ export function ChevronLeftIcon(props: IconProps) {
     </svg>
   );
 }
-
-export function BoatWireframeIllustration(props: IconProps) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 320 108" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      {/* Hull sheer, bow and transom */}
-      <path d="M16 64 C 66 56, 152 50, 294 56 L 285 79 C 228 83, 120 84, 58 79 Z" />
-      {/* Mid-hull strake line */}
-      <path d="M36 70 C 102 67, 198 66, 289 67" />
-      {/* Canopy / hatch profile */}
-      <path d="M104 54 C 138 35, 192 32, 238 54" />
-      <path d="M138 42 L 160 53 M 192 39 L 204 53" />
-      {/* Radio antenna */}
-      <path d="M214 39 L 226 17" />
-      {/* Rudder assembly and twin-blade propeller at stern */}
-      <path d="M294 59 L 303 59 L 303 87 L 296 87 L 296 68" />
-      <path d="M286 78 L 296 83" />
-      <ellipse cx="307" cy="79" rx="2.6" ry="5.5" />
-      <ellipse cx="307" cy="89" rx="2.6" ry="5.5" />
-    </svg>
-  );
-}

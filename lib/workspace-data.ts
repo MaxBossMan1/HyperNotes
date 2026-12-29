@@ -41,7 +41,7 @@ export const getProjects = cache(async () => {
   const { client } = await requireWorkspaceAuth();
   const projects: Project[] = [];
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.from("projects").select("id,title,archived_at")
+    const { data, error } = await client.from("projects").select("id,title,archived_at,cover_version")
       .order("title").order("id").range(offset, offset + pageSize - 1);
     if (error) throw new Error("Could not load projects.");
     projects.push(...data);

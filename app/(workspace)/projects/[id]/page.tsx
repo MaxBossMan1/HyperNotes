@@ -4,6 +4,7 @@ import { isId } from "../../../../lib/notes";
 import { localDateInTimeZone, sortCompletedTasks, sortOpenTasks } from "../../../../lib/tasks";
 import { getProjects, getWorkspacePreferences, listNotes, listTasks } from "../../../../lib/workspace-data";
 import { NoteList } from "../../notes/note-list";
+import { ProjectCover } from "../project-cover";
 import { TaskList } from "../../tasks/task-list";
 
 export const metadata = { title: "Project notes" };
@@ -32,6 +33,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <h1 className="note-heading min-w-0">{project.title}</h1>
         <Link href={`/notes/new?project=${id}`} className="note-button">New project note</Link>
       </div>
+      <ProjectCover project={project} />
       <NoteList notes={notes} empty="No notes in this project." />
       {orderedTasks.length > 0 && (
         <section aria-labelledby="project-tasks" className="space-y-3 pt-2">
