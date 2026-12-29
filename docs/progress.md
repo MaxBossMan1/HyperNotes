@@ -1,6 +1,6 @@
 # Development handoff
 
-**Next** — HN-08 — Release verification (draft release notes in [docs/releases/v0.1.md](releases/v0.1.md)). Minimal installable PWA assets are added on `feature/HN-08-release-verification`; keep v0.1 open until an HTTPS preview URL is provisioned and the installed shopping and RC boat workflows pass on real Pixel and Windows devices.
+**Next** — HN-08 remains open pending full automated verification of the PWA revision and release review.
 
 **Done** — HN-08 added `app/manifest.ts` (`/manifest.webmanifest`), charcoal-and-teal PNG icons matching `BrandDocIcon` (`public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png`), `themeColor`/`appleWebApp`/icon metadata in `app/layout.tsx`, and a signed-out PWA Playwright regression test in `tests/e2e/authentication.spec.ts`. No service worker is registered in v0.1 so writes stay online-only and private notes, photos, and exports stay out of service-worker caches. `proxy.ts` continues to exclude `/manifest.webmanifest` and `/icons/*` while protecting every workspace route with `Cache-Control: private, no-store`.
 
@@ -8,6 +8,6 @@
 
 **Migrations (reconciled)** — Read-only check of `supabase_migrations.schema_migrations` on `supabase_db_hypernotes` confirmed all **8** tracked migrations are applied to the daily workspace, including both HN-07 portability migrations (`20261229070000_portability_restore` and `20261229071000_portability_snapshot`). The earlier note stating `20261229070000_portability_restore.sql` was unapplied was stale from `493db5e` and is resolved.
 
-**Later dependencies & blockers** — No authorized HTTPS preview exists yet (0 GitHub deployments/environments, no hosting or tunnel CLIs installed). Owner decision needed on provisioning a disposable HTTPS preview (e.g., Vercel or Cloudflare hosting + separate synthetic hosted Supabase project) while keeping the daily local workspace private. Physical Pixel and installed Windows PWA checks remain untested. Drive access remains unverified (v0.2).
+**Physical verification** — The owner confirmed standalone installation and launch on Windows and Pixel over LAN HTTPS. The project-free shopping item stayed completed after a Windows reload and appeared completed on the Pixel. Pixel Search found the RC boat note created on Windows with its project link intact. Exact Pixel model and OS/browser versions were not recorded. Drive access remains unverified (v0.2).
 
 **Project covers** — Replaced the fixed wireframe with owner-uploaded photos on Home and project detail. JPEG, PNG and WebP input is resized locally to a JPEG preview up to 960 pixels and 320 KiB. Both surfaces share a private project cover.
