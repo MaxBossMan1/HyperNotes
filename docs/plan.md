@@ -30,6 +30,8 @@ Each checkbox is a candidate GitHub issue. Release each milestone after its chec
 - [x] Customize dashboard widgets and accent color, reload and verify preferences persist.
 - [x] Edit a note with headings and checkboxes using Markdown shortcuts. Verify the block order and checked state survive sync and export.
 
+- [x] Verify standalone HTTPS installation and the shopping and RC boat workflows on Windows and Pixel (HN-08).
+
 ### v0.2 • Workshop capture
 - [ ] Test microphone access and offline recording on the Pixel early. Confirm playback on Windows. Handle denied permission and recording interruptions.
 - [ ] Implement durable local drafts and retryable sync. Test airplane mode, reload, reconnect and duplicate retries.
